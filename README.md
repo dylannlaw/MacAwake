@@ -87,7 +87,7 @@ Click a feature to read how it works and when to use it.
     </td>
     <td width="50%" valign="top">
       <h3>🏃 <a href="docs/features/run-a-job.md">Stay awake while a job runs</a></h3>
-      Start a long task from the Terminal or Shortcuts, and MacAwake keeps your Mac awake until it finishes, then goes back to what it was doing.<br><br>
+      Start a long task from the Terminal or Shortcuts, or let your AI agent ask, and MacAwake keeps your Mac awake until it finishes, then goes back to what it was doing.<br><br>
       <a href="docs/features/run-a-job.md"><img src="docs/screenshots/run.png" width="260" alt="'Awake for a command: while claude runs, then as before', with the mode still set to Off"></a>
     </td>
   </tr>
@@ -153,6 +153,7 @@ You can start a timer, add time, stop or switch mode without opening the panel. 
 
 - **Shortcuts:** add an **Open URLs** action with a MacAwake link. For example, *macawake://start?minutes=90* keeps your Mac awake for 90 minutes, and *macawake://off* turns MacAwake off. The other links are *extend*, *stop*, *always* and *calendar*.
 - **Terminal:** MacAwake includes a small Terminal command. Start a long job through it, such as an AI coding assistant, and your Mac stays awake exactly as long as the job runs. See [Stay awake while a job runs](docs/features/run-a-job.md).
+- **AI agents:** teach Claude Code to use MacAwake by itself. It then keeps your Mac awake while it works on a long task and lets it sleep as soon as it's done. See [Let your AI agent keep the Mac awake](docs/features/run-a-job.md#let-your-ai-agent-keep-the-mac-awake).
 
 The full list of links and commands, and how to set up the command, are in the [Technical guide](TECHNICAL.md#automation-urls-and-the-macawake-command).
 

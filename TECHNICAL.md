@@ -147,7 +147,8 @@ MacAwake registers the `macawake://` scheme. Opening a URL (`open -g`, Shortcuts
 | `macawake://extend?minutes=N` | Adds `N` minutes to the running timer, or starts one. Capped at 24 h from now. |
 | `macawake://stop` | Ends a running timer (then Off). Does nothing in other modes. |
 | `macawake://always` · `calendar` · `off` | Switches mode |
-| `macawake://hold?pid=P` | Stays awake while process `P` runs (used by `macawake run`) |
+| `macawake://hold?pid=P` | Stays awake while process `P` runs (used by `macawake run`), for at most 24 h |
+| `macawake://hold?pid=P&minutes=N` | The same, for at most `N` minutes (1–1440). Sending it again for the same `P` restarts the limit (used by `macawake hold`). |
 | `macawake://release?pid=P` | Ends that hold early |
 
 **Mode commands do exactly what the panel's controls do.** `start` replaces Always or Calendar with a timer, as clicking Timer would. **Holds never change the mode.** While any hold is alive the Mac stays awake whatever the mode (and without the user-activity call, so the display isn't forced on). When the last one ends, the mode decides again.
@@ -178,11 +179,24 @@ sudo ln -sf /Applications/MacAwake.app/Contents/Resources/macawake /usr/local/bi
 | `macawake stop` | Ends the timer |
 | `macawake always` / `calendar` / `off` | Switches mode |
 | `macawake run [--] <command> [args…]` | Runs the command and keeps the Mac awake until it exits |
+| `macawake hold [minutes]` | Keeps the Mac awake while the program that ran it is open, for at most `minutes` (default 60). Run again to extend. |
+| `macawake release` | Ends that hold |
+| `macawake install-skill` | Copies the bundled Claude Code skill to `~/.claude/skills/macawake/SKILL.md`. See [AI agents](#ai-agents-the-macawake-skill). |
 | `macawake status` | Prints the mode and timer end (from `defaults`). Holds aren't shown. |
 
 Arguments are checked before anything is sent (exit code 2 on bad input), and the app checks them again.
 
 **`macawake run`** sends `hold?pid=$$` and then `exec`s the command, so the command keeps the same PID, terminal, signals and exit code. Interactive tools like `claude` work normally. MacAwake watches the PID (`DispatchSource` process exit) and lets go as soon as it exits. If `open` can't reach MacAwake, it falls back to `exec caffeinate -i <command>`.
+
+**`macawake hold`** finds "the program that ran it": the nearest ancestor that isn't a shell (`sh`, `bash`, `zsh`, `dash`, `fish`, `env`, `login`, `sudo`, `nohup`; at most 6 steps). An agent runs terminal commands through a shell, so that's the agent itself. In a Terminal window it's the terminal app. It sends `hold?pid=…&minutes=…`, and `release` sends `release?pid=…` for the same process. The hold ends at `release`, at the time limit, or when that process exits, whichever comes first. One process has one hold: `hold` again only moves the limit.
+
+### AI agents: the `macawake` skill
+
+`skills/macawake/SKILL.md` (bundled as `MacAwake.app/Contents/Resources/SKILL.md`) is an [Agent Skill](https://code.claude.com/docs/en/skills) that teaches an agent to keep the Mac awake for its own work. It says to use `macawake run -- …` for a single long command, `macawake hold [minutes]` at the start of a long multi-step task and `macawake release` when done (even on failure), never to change the user's mode unless asked, and to carry on if MacAwake isn't installed. It finds the command on the `PATH` or inside the app, so it doesn't need the `PATH` link.
+
+- **Install for Claude Code:** `/Applications/MacAwake.app/Contents/Resources/macawake install-skill` copies it to `~/.claude/skills/macawake/`. New sessions pick it up. Run it again after an update to refresh it.
+- **Other agents** that read Agent Skills can use the same file from their own skills folder.
+- MacAwake reads nothing from the agent: the agent asks, and the hold is tied to its process, so a crashed or closed session can never keep the Mac awake.
 
 **Shortcuts:** use **Open URLs** with a `macawake://` URL, or **Run Shell Script** with the command. There are no native Shortcuts actions: App Intents compile with the Command Line Tools, but Shortcuts only finds them through a `Metadata.appintents` bundle that Xcode's `appintentsmetadataprocessor` writes, and that tool isn't part of the Command Line Tools.
 
@@ -454,6 +468,7 @@ MACAWAKE_FAKE_DEVICE=desktop MACAWAKE_FAKE_POWER=ac:100 build/MacAwake.app/Conte
 | `Sources/MacAwake/URLCommand.swift` | `macawake://` parsing and validation; the app delegate that receives URLs |
 | `Sources/MacAwake/ProcessHolds.swift` | Keep-awake holds for `macawake run` |
 | `Helper/macawake-cli.sh` | The `macawake` command (copied into the app as `Resources/macawake`) |
+| `skills/macawake/SKILL.md` | The agent skill (copied into the app as `Resources/SKILL.md`) |
 | `Resources/AppIcon.icns`, `Branding/` | App icon and the script that draws it |
 | `MacAwake.entitlements` | Calendar entitlement for hardened-runtime signing |
 | `Info.plist`, `VERSION`, `build.sh`, `Package.swift` | Packaging and build |

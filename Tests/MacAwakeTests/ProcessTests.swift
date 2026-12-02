@@ -81,6 +81,24 @@ final class ProcessHoldsTests: XCTestCase {
         XCTAssertTrue(holds.isEmpty)
     }
 
+    func testTimeLimitAndExtending() {
+        let holds = ProcessHolds()
+        let p = spawn(self)
+        let t0 = Date()
+        XCTAssertTrue(holds.add(pid: p.processIdentifier, lifetime: 60, now: t0))
+        holds.prune(now: t0.addingTimeInterval(50))
+        XCTAssertFalse(holds.isEmpty)
+        XCTAssertTrue(holds.add(pid: p.processIdentifier, lifetime: 60, now: t0.addingTimeInterval(50)))   // extended
+        holds.prune(now: t0.addingTimeInterval(100))
+        XCTAssertFalse(holds.isEmpty)
+        holds.prune(now: t0.addingTimeInterval(111))   // past the limit
+        XCTAssertTrue(holds.isEmpty)
+        // A limit is never longer than a day.
+        XCTAssertTrue(holds.add(pid: p.processIdentifier, lifetime: 10 * ProcessHolds.maxAge, now: t0))
+        holds.prune(now: t0.addingTimeInterval(ProcessHolds.maxAge + 1))
+        XCTAssertTrue(holds.isEmpty)
+    }
+
     func testNamesAreOldestFirst() {
         let holds = ProcessHolds()
         let a = spawn(self), b = spawn(self, "/usr/bin/tail", ["-f", "/dev/null"])

@@ -2,7 +2,8 @@ import Darwin
 import Foundation
 
 /// Temporary "stay awake while this process runs" holds, added by `macawake://hold?pid=…`
-/// (what `macawake run` sends). Held only in memory; they never change the mode.
+/// (what `macawake run` and `macawake hold` send). Held only in memory; they never change the mode.
+/// A hold can also have a time limit (`macawake hold <minutes>`, used by agents for a task).
 @MainActor
 final class ProcessHolds {
     static let maxHolds = 16
@@ -12,7 +13,8 @@ final class ProcessHolds {
         let startSec: UInt64
         let startUsec: UInt64
         let name: String
-        let added: Date
+        var added: Date
+        var expires: Date
         let source: DispatchSourceProcess
     }
 
@@ -20,13 +22,19 @@ final class ProcessHolds {
     /// Called when a held process exits, so the controller can refresh straight away.
     var onChange: (() -> Void)?
 
-    /// Adds a hold on `pid`. Refused when the process doesn't exist, belongs to another user,
-    /// or there are already `maxHolds`.
+    /// Adds a hold on `pid` that lasts until the process exits, it's removed, or `lifetime` has passed
+    /// (at most `maxAge`). Adding a held PID again starts its lifetime over, so an agent can extend it.
+    /// Refused when the process doesn't exist, belongs to another user, or there are already `maxHolds`.
     @discardableResult
-    func add(pid: pid_t, now: Date = Date()) -> Bool {
+    func add(pid: pid_t, lifetime: TimeInterval? = nil, now: Date = Date()) -> Bool {
         prune(now: now)
         guard let info = Self.info(pid), info.pbi_uid == getuid() else { return false }
-        if holds[pid] != nil { return true }
+        let expires = now.addingTimeInterval(min(lifetime ?? Self.maxAge, Self.maxAge))
+        if holds[pid] != nil {
+            holds[pid]?.added = now
+            holds[pid]?.expires = expires
+            return true
+        }
         guard holds.count < Self.maxHolds else { return false }
 
         let source = DispatchSource.makeProcessSource(identifier: pid, eventMask: .exit, queue: .main)
@@ -38,7 +46,7 @@ final class ProcessHolds {
             }
         }
         holds[pid] = Hold(startSec: info.pbi_start_tvsec, startUsec: info.pbi_start_tvusec,
-                          name: Self.name(of: info), added: now, source: source)
+                          name: Self.name(of: info), added: now, expires: expires, source: source)
         source.resume()
         return true
     }
@@ -48,12 +56,12 @@ final class ProcessHolds {
     }
 
     /// Drops holds whose process has ended (or whose PID now belongs to a different process,
-    /// detected by its start time) and holds older than `maxAge`.
+    /// detected by its start time) and holds past their time limit.
     func prune(now: Date = Date()) {
         for (pid, h) in holds {
             let info = Self.info(pid)
             let same = info.map { $0.pbi_start_tvsec == h.startSec && $0.pbi_start_tvusec == h.startUsec } ?? false
-            if !same || now.timeIntervalSince(h.added) > Self.maxAge { remove(pid: pid) }
+            if !same || now > h.expires { remove(pid: pid) }
         }
     }
 

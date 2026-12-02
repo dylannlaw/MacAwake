@@ -22,6 +22,15 @@ Setting up the command is a one-time step. The [Technical guide](../../TECHNICAL
 
 The same command, and MacAwake links in Shortcuts, can also start a timer, add time, stop or switch mode. See [Control it from Shortcuts or scripts](../../README.md#control-it-from-shortcuts-or-scripts).
 
+## Let your AI agent keep the Mac awake
+
+MacAwake comes with instructions for Claude Code that teach it when and how to keep your Mac awake. Once they're added, Claude Code keeps your Mac awake by itself when it starts a long task, and lets it sleep as soon as the task is done, without you starting anything in a special way.
+
+- It's a one-time step: run one line in Terminal. The [Technical guide](../../TECHNICAL.md#ai-agents-the-macawake-skill) has it.
+- The agent only keeps the Mac awake while it's working. It doesn't change your mode.
+- Every request has a time limit (an hour unless the agent asks for more), and it ends anyway when the agent's session closes. A forgotten request can't keep your Mac awake for good.
+- MacAwake doesn't read anything from the agent or its files. The agent simply asks.
+
 ## What you'll see
 
 - **Awake for a command** at the top of the panel, with the job's name, for example "While claude runs, then as before."
@@ -30,7 +39,7 @@ The same command, and MacAwake links in Shortcuts, can also start a timer, add t
 
 ## Good to know
 
-- It works in every mode, including **Off**.
+- It works in every mode, including **Off**. That's also true when your AI agent asks.
 - If several jobs are running, your Mac stays awake until the last one finishes.
 - If MacAwake isn't open, the command opens it. If that doesn't work, the job still keeps your Mac awake using macOS's own tool.
 - If you quit MacAwake while a job is running, MacAwake stops keeping the Mac awake for it.
