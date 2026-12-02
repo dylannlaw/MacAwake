@@ -42,6 +42,7 @@ The agent knows best when it's working, so it should say so itself, through the 
 - `Sources/MacAwake/ProcessHolds.swift`: per-hold expiry, and re-adding extends it.
 - `Sources/MacAwake/AwakeController.swift`: passes the limit through.
 - Tests: URL parsing, the time limit and extending, and a controller hold with minutes in Off.
+- `Tests/MacAwakeTests/ProcessTests.swift`: fixes a flaky test. `testSampling` and `testChildrenCountTowardParent` gave `yes` 0.5 s of real time against a 30 s clock step, so they needed about 60 % of a core and failed on a busy CI runner (once on this PR, and earlier on another branch). They now take up to five 1 s samples against 10 s steps, which passes at 10 % of a core.
 - `TECHNICAL.md`, `README.md`, `docs/features/run-a-job.md`.
 
 ## Verified / not verified
