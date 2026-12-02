@@ -153,7 +153,7 @@ You can start a timer, add time, stop or switch mode without opening the panel. 
 
 - **Shortcuts:** add an **Open URLs** action with a MacAwake link. For example, *macawake://start?minutes=90* keeps your Mac awake for 90 minutes, and *macawake://off* turns MacAwake off. The other links are *extend*, *stop*, *always* and *calendar*.
 - **Terminal:** MacAwake includes a small Terminal command. Start a long job through it, such as an AI coding assistant, and your Mac stays awake exactly as long as the job runs. See [Stay awake while a job runs](docs/features/run-a-job.md).
-- **AI agents:** teach Claude Code to use MacAwake by itself. It then keeps your Mac awake while it works on a long task and lets it sleep as soon as it's done. See [Let your AI agent keep the Mac awake](docs/features/run-a-job.md#let-your-ai-agent-keep-the-mac-awake).
+- **AI agents:** teach Claude Code, Codex and other AI coding agents to use MacAwake by themselves. They then keep your Mac awake while they work on a long task and let it sleep as soon as they're done. See [Let your AI agent keep the Mac awake](docs/features/run-a-job.md#let-your-ai-agent-keep-the-mac-awake).
 
 The full list of links and commands, and how to set up the command, are in the [Technical guide](TECHNICAL.md#automation-urls-and-the-macawake-command).
 

@@ -181,7 +181,7 @@ sudo ln -sf /Applications/MacAwake.app/Contents/Resources/macawake /usr/local/bi
 | `macawake run [--] <command> [args…]` | Runs the command and keeps the Mac awake until it exits |
 | `macawake hold [minutes]` | Keeps the Mac awake while the program that ran it is open, for at most `minutes` (default 60). Run again to extend. |
 | `macawake release` | Ends that hold |
-| `macawake install-skill` | Copies the bundled Claude Code skill to `~/.claude/skills/macawake/SKILL.md`. See [AI agents](#ai-agents-the-macawake-skill). |
+| `macawake install-skill [claude\|codex\|all]` | Copies the bundled agent skill to `~/.claude/skills/macawake/` (Claude Code) and/or `~/.agents/skills/macawake/` (Codex and other agents). Default `all`. See [AI agents](#ai-agents-the-macawake-skill). |
 | `macawake status` | Prints the mode and timer end (from `defaults`). Holds aren't shown. |
 
 Arguments are checked before anything is sent (exit code 2 on bad input), and the app checks them again.
@@ -194,8 +194,18 @@ Arguments are checked before anything is sent (exit code 2 on bad input), and th
 
 `skills/macawake/SKILL.md` (bundled as `MacAwake.app/Contents/Resources/SKILL.md`) is an [Agent Skill](https://code.claude.com/docs/en/skills) that teaches an agent to keep the Mac awake for its own work. It says to use `macawake run -- …` for a single long command, `macawake hold [minutes]` at the start of a long multi-step task and `macawake release` when done (even on failure), never to change the user's mode unless asked, and to carry on if MacAwake isn't installed. It finds the command on the `PATH` or inside the app, so it doesn't need the `PATH` link.
 
-- **Install for Claude Code:** `/Applications/MacAwake.app/Contents/Resources/macawake install-skill` copies it to `~/.claude/skills/macawake/`. New sessions pick it up. Run it again after an update to refresh it.
-- **Other agents** that read Agent Skills can use the same file from their own skills folder.
+Install it either way:
+
+- **With npx** (the usual way to install skills; needs Node.js). [`skills`](https://github.com/vercel-labs/skills) finds `skills/macawake/SKILL.md` in this repo:
+
+  ```bash
+  npx skills add dylannlaw/MacAwake -g -a claude-code -a codex
+  ```
+
+  `-g` installs for your user rather than one project. Leave out `-a …` to choose agents from a list, or name others the tool supports. `npx skills update` refreshes it later. This takes the skill from `main` on GitHub.
+- **Without npx:** run `/Applications/MacAwake.app/Contents/Resources/macawake install-skill`. It copies the skill bundled with your installed app to `~/.claude/skills/macawake/` (Claude Code) and `~/.agents/skills/macawake/` (Codex, which reads personal skills from `~/.agents/skills`, as do several other agents). Use `install-skill claude` or `install-skill codex` for just one. Run it again after updating MacAwake.
+
+New agent sessions pick the skill up.
 - MacAwake reads nothing from the agent: the agent asks, and the hold is tied to its process, so a crashed or closed session can never keep the Mac awake.
 
 **Shortcuts:** use **Open URLs** with a `macawake://` URL, or **Run Shell Script** with the command. There are no native Shortcuts actions: App Intents compile with the Command Line Tools, but Shortcuts only finds them through a `Metadata.appintents` bundle that Xcode's `appintentsmetadataprocessor` writes, and that tool isn't part of the Command Line Tools.

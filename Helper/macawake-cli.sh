@@ -24,7 +24,8 @@ Usage:
                                   is open, for at most <minutes> (default $default_hold, max $max_minutes),
                                   whatever the mode. Run it again to extend.
   $prog release                   End that hold
-  $prog install-skill             Teach Claude Code these commands (~/.claude/skills/macawake)
+  $prog install-skill [agent]     Teach AI agents these commands. agent: claude (Claude Code),
+                                  codex (Codex and others that read ~/.agents/skills) or all (default)
   $prog status                    Show the current mode and timer
   $prog help
 EOF
@@ -116,12 +117,21 @@ case "$cmd" in
         fi
         ;;
     install-skill)
-        [[ $# -eq 0 ]] || die "install-skill takes no arguments"
+        [[ $# -le 1 ]] || die "install-skill takes at most one argument: claude, codex or all"
+        case "${1:-all}" in
+            claude) targets=("$HOME/.claude/skills") ;;
+            codex)  targets=("$HOME/.agents/skills") ;;
+            all)    targets=("$HOME/.claude/skills" "$HOME/.agents/skills") ;;
+            *) die "install-skill: choose claude, codex or all" ;;
+        esac
         src="$(cd "$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")" && pwd)/SKILL.md"
         [[ -f "$src" ]] || { echo "$prog: SKILL.md not found next to this command ($src)" >&2; exit 1; }
-        dest="$HOME/.claude/skills/macawake"
-        mkdir -p "$dest" && cp "$src" "$dest/SKILL.md" || { echo "$prog: couldn't write $dest/SKILL.md" >&2; exit 1; }
-        echo "Installed $dest/SKILL.md. New Claude Code sessions will know how to keep your Mac awake."
+        for dir in "${targets[@]}"; do
+            dest="$dir/macawake"
+            mkdir -p "$dest" && cp "$src" "$dest/SKILL.md" || { echo "$prog: couldn't write $dest/SKILL.md" >&2; exit 1; }
+            echo "Installed $dest/SKILL.md"
+        done
+        echo "New agent sessions will know how to keep your Mac awake. Run this again after updating MacAwake."
         ;;
     status)
         [[ $# -eq 0 ]] || die "status takes no arguments"
