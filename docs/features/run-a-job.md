@@ -22,15 +22,6 @@ Setting up the command is a one-time step. The [Technical guide](../../TECHNICAL
 
 The same command, and MacAwake links in Shortcuts, can also start a timer, add time, stop or switch mode. See [Control it from Shortcuts or scripts](../../README.md#control-it-from-shortcuts-or-scripts).
 
-## Let your AI agent keep the Mac awake
-
-MacAwake comes with instructions (a "skill") for AI coding agents such as Claude Code and Codex that teach them when and how to keep your Mac awake. Once it's added, the agent keeps your Mac awake by itself when it starts a long task, and lets it sleep as soon as the task is done, without you starting anything in a special way.
-
-- It's a one-time step: run one line in Terminal, the same way most skills for AI agents are added. The [Technical guide](../../TECHNICAL.md#ai-agents-the-macawake-skill) has the line.
-- The agent only keeps the Mac awake while it's working. It doesn't change your mode.
-- Every request has a time limit (an hour unless the agent asks for more), and it ends anyway when the agent's session closes. A forgotten request can't keep your Mac awake for good.
-- MacAwake doesn't read anything from the agent or its files. The agent simply asks.
-
 ## What you'll see
 
 - **Awake for a command** at the top of the panel, with the job's name, for example "While claude runs, then as before."
@@ -39,13 +30,14 @@ MacAwake comes with instructions (a "skill") for AI coding agents such as Claude
 
 ## Good to know
 
-- It works in every mode, including **Off**. That's also true when your AI agent asks.
+- It works in every mode, including **Off**.
 - If several jobs are running, your Mac stays awake until the last one finishes.
 - If MacAwake isn't open, the command opens it. If that doesn't work, the job still keeps your Mac awake using macOS's own tool.
 - If you quit MacAwake while a job is running, MacAwake stops keeping the Mac awake for it.
 - To watch an app or agent every time it works, without starting it in a special way, see [Stay awake while apps are working](watched-apps.md).
+- To let an AI agent such as Claude Code or Codex do this by itself, see [Let your AI agent keep the Mac awake](ai-agents.md).
 
 ## Related
 
-- [Stay awake while apps are working](watched-apps.md) · [Timer](timer.md) · [Off](off.md)
+- [Let your AI agent keep the Mac awake](ai-agents.md) · [Stay awake while apps are working](watched-apps.md) · [Timer](timer.md) · [Off](off.md)
 - The [Technical guide](../../TECHNICAL.md#automation-urls-and-the-macawake-command) lists every command and link.

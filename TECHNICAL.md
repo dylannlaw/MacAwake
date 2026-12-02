@@ -191,6 +191,8 @@ Arguments are checked before anything is sent (exit code 2 on bad input), and th
 
 ### AI agents: the `macawake` skill
 
+For users: [Let your AI agent keep the Mac awake](docs/features/ai-agents.md).
+
 `skills/macawake/SKILL.md` is an [Agent Skill](https://code.claude.com/docs/en/skills) that teaches an agent to keep the Mac awake for its own work. It says to use `macawake run -- …` for a single long command, `macawake hold [minutes]` at the start of a long multi-step task and `macawake release` when done (even on failure), never to change the user's mode unless asked, and to carry on if MacAwake isn't installed. It finds the command on the `PATH` or inside the app, so it doesn't need the `PATH` link.
 
 Install it with the [`skills`](https://github.com/vercel-labs/skills) CLI, the usual way to install agent skills (needs Node.js). It finds `skills/macawake/SKILL.md` in this repo and puts it in the right folder for each agent (`~/.claude/skills/` for Claude Code, `~/.agents/skills/` for Codex and several others):

@@ -35,7 +35,7 @@ shot timer    timer.png    NO
 shot always   always.png   NO
 shot off      off.png      NO
 shot calendar settings.png YES
-shot run      run.png      NO   # a `macawake run` hold, with the mode Off
+shot run      run.png      NO   # a `macawake run` hold, with the mode Off (also used for the AI agents page: an agent hold looks the same)
 shot battery  battery.png  NO   # paused for a low battery
 shot calendar update-panel.png NO --preview-update 1.0.53
 

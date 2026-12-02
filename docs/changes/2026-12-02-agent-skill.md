@@ -42,7 +42,9 @@ The agent knows best when it's working, so it should say so itself, through the 
 - `Sources/MacAwake/AwakeController.swift`: passes the limit through.
 - Tests: URL parsing, the time limit and extending, and a controller hold with minutes in Off.
 - `Tests/MacAwakeTests/ProcessTests.swift`: fixes a flaky test. `testSampling` and `testChildrenCountTowardParent` gave `yes` 0.5 s of real time against a 30 s clock step, so they needed about 60 % of a core and failed on a busy CI runner (once on this PR, and earlier on another branch). They now take up to five 1 s samples against 10 s steps, which passes at 10 % of a core.
-- `TECHNICAL.md`, `README.md`, `docs/features/run-a-job.md`.
+- `docs/features/ai-agents.md` (new feature page). It reuses `run.png`, because an agent's hold shows exactly as a `macawake run` hold does ("Awake for a command · While claude runs"), so no new screenshot was needed. The agent material moved there from `run-a-job.md`.
+- `README.md`: a top description naming calendar, AI agents and apps; a "Let your AI agent control MacAwake" section with plain steps that links to `TECHNICAL.md` for the command; the AI-agents cell first in "What it can do", with the table reflowed so no cell is empty; and "How MacAwake tells when an app is working".
+- `TECHNICAL.md`.
 
 ## Verified / not verified
 

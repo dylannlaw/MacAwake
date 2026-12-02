@@ -29,6 +29,7 @@
 - [What it can do](#what-it-can-do)
 - [Get started](#get-started)
 - [Using MacAwake](#using-macawake)
+- [Let your AI agent control MacAwake](#let-your-ai-agent-control-macawake)
 - [How MacAwake tells when an app is working](#how-macawake-tells-when-an-app-is-working)
 - [Control it from Shortcuts or scripts](#control-it-from-shortcuts-or-scripts)
 - [Good to know](#good-to-know)
@@ -41,7 +42,7 @@ You give an AI agent a big task and walk away. Twenty minutes later your Mac goe
 
 Most keep-awake apps only give you an on/off switch. You either have to remember to turn it on and off, or you leave your Mac awake all night. MacAwake keeps it awake only while something is actually happening:
 
-- **Agents keep the Mac awake themselves.** Add MacAwake's skill to Claude Code, Codex or another coding agent once. From then on, the agent keeps your Mac awake when it starts a long task and lets it sleep as soon as it's finished. You don't need to guess how long it will take or remember to turn anything off. [How it works](docs/features/run-a-job.md#let-your-ai-agent-keep-the-mac-awake)
+- **Agents keep the Mac awake themselves.** Add MacAwake's skill to Claude Code, Codex or another coding agent once. From then on, the agent keeps your Mac awake when it starts a long task and lets it sleep as soon as it's finished. You don't need to guess how long it will take or remember to turn anything off. [How it works](docs/features/ai-agents.md)
 - **It follows your calendar.** Block time for a long task or a meeting, and your Mac stays awake for exactly that time. [Calendar mode](docs/features/calendar.md)
 - **It watches the apps you choose.** Your Mac stays awake while a chosen app is open, or only while it's actually busy, such as a build, an export or an agent you didn't add the skill to. [How MacAwake tells when an app is working](#how-macawake-tells-when-an-app-is-working)
 - **It never stays on by accident.** Agent requests have a time limit and end when the agent's session closes, and an app left open but idle doesn't count as working.
@@ -54,38 +55,14 @@ Click a feature to read how it works and when to use it.
 <table>
   <tr>
     <td width="50%" valign="top">
+      <h3>🧠 <a href="docs/features/ai-agents.md">Let your AI agent keep the Mac awake</a></h3>
+      Claude Code, Codex and other coding agents keep your Mac awake while they work on a long task, and let it sleep as soon as they're done. Set it up once, or just ask your agent.<br><br>
+      <a href="docs/features/ai-agents.md"><img src="docs/screenshots/run.png" width="260" alt="'Awake for a command: while claude runs, then as before', with the mode still set to Off: an AI agent asked MacAwake to keep the Mac awake"></a>
+    </td>
+    <td width="50%" valign="top">
       <h3>📅 <a href="docs/features/calendar.md">Follow your calendar</a></h3>
       Your Mac stays awake during calendar events and sleeps normally the rest of the time. Block an hour for a long AI task and your Mac stays awake for that hour.<br><br>
       <a href="docs/features/calendar.md"><img src="docs/screenshots/calendar.png" width="260" alt="Calendar mode: awake for an ongoing event, with the next events listed below"></a>
-    </td>
-    <td width="50%" valign="top">
-      <h3>⏳ <a href="docs/features/timer.md">Stay awake for a set time</a></h3>
-      Choose anything from 30 minutes to 12 hours, and add more time if you need it. When the time is up, or you press Stop, MacAwake turns off.<br><br>
-      <a href="docs/features/timer.md"><img src="docs/screenshots/timer.png" width="260" alt="Timer mode: a ring counting down, with +30m, +1h and Stop buttons"></a>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>☕ <a href="docs/features/always-on.md">Stay awake until you say stop</a></h3>
-      For when you just want your Mac to stay on, with no timer and no calendar.<br><br>
-      <a href="docs/features/always-on.md"><img src="docs/screenshots/always.png" width="260" alt="Always mode: 'Staying awake until you change the mode'"></a>
-    </td>
-    <td width="50%" valign="top">
-      <h3>🌙 <a href="docs/features/off.md">Off</a></h3>
-      Your Mac sleeps as usual. MacAwake waits in the menu bar until you need it again.<br><br>
-      <a href="docs/features/off.md"><img src="docs/screenshots/off.png" width="260" alt="Off: 'Sleeping normally. Your Mac sleeps as usual.'"></a>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>⏰ <a href="docs/features/wake-from-sleep.md">Wake your Mac for your next event</a></h3>
-      If your Mac has gone to sleep, MacAwake wakes it up just before your next event, and checks now and then for events you added while it slept.<br><br>
-      <a href="docs/features/wake-from-sleep.md"><img src="docs/screenshots/wake.png" width="260" alt="The 'Wake Mac from sleep for events' and 'Check for new events' settings"></a>
-    </td>
-    <td width="50%" valign="top">
-      <h3>⚙️ <a href="docs/features/settings.md">Settings and the menu bar</a></h3>
-      Keep the screen on or let it dim, start early or finish late, choose which calendars count, and read the menu bar icon at a glance.<br><br>
-      <a href="docs/features/settings.md"><img src="docs/screenshots/settings.png" width="260" alt="The panel with Settings open"></a>
     </td>
   </tr>
   <tr>
@@ -96,8 +73,32 @@ Click a feature to read how it works and when to use it.
     </td>
     <td width="50%" valign="top">
       <h3>🏃 <a href="docs/features/run-a-job.md">Stay awake while a job runs</a></h3>
-      Start a long task from the Terminal or Shortcuts, or let your AI agent ask, and MacAwake keeps your Mac awake until it finishes, then goes back to what it was doing.<br><br>
+      Start a long task from the Terminal or Shortcuts, and MacAwake keeps your Mac awake until it finishes, then goes back to what it was doing.<br><br>
       <a href="docs/features/run-a-job.md"><img src="docs/screenshots/run.png" width="260" alt="'Awake for a command: while claude runs, then as before', with the mode still set to Off"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>⏳ <a href="docs/features/timer.md">Stay awake for a set time</a></h3>
+      Choose anything from 30 minutes to 12 hours, and add more time if you need it. When the time is up, or you press Stop, MacAwake turns off.<br><br>
+      <a href="docs/features/timer.md"><img src="docs/screenshots/timer.png" width="260" alt="Timer mode: a ring counting down, with +30m, +1h and Stop buttons"></a>
+    </td>
+    <td width="50%" valign="top">
+      <h3>☕ <a href="docs/features/always-on.md">Stay awake until you say stop</a></h3>
+      For when you just want your Mac to stay on, with no timer and no calendar.<br><br>
+      <a href="docs/features/always-on.md"><img src="docs/screenshots/always.png" width="260" alt="Always mode: 'Staying awake until you change the mode'"></a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🌙 <a href="docs/features/off.md">Off</a></h3>
+      Your Mac sleeps as usual. MacAwake waits in the menu bar until you need it again.<br><br>
+      <a href="docs/features/off.md"><img src="docs/screenshots/off.png" width="260" alt="Off: 'Sleeping normally. Your Mac sleeps as usual.'"></a>
+    </td>
+    <td width="50%" valign="top">
+      <h3>⏰ <a href="docs/features/wake-from-sleep.md">Wake your Mac for your next event</a></h3>
+      If your Mac has gone to sleep, MacAwake wakes it up just before your next event, and checks now and then for events you added while it slept.<br><br>
+      <a href="docs/features/wake-from-sleep.md"><img src="docs/screenshots/wake.png" width="260" alt="The 'Wake Mac from sleep for events' and 'Check for new events' settings"></a>
     </td>
   </tr>
   <tr>
@@ -114,11 +115,15 @@ Click a feature to read how it works and when to use it.
   </tr>
   <tr>
     <td width="50%" valign="top">
+      <h3>⚙️ <a href="docs/features/settings.md">Settings and the menu bar</a></h3>
+      Keep the screen on or let it dim, start early or finish late, choose which calendars count, and read the menu bar icon at a glance.<br><br>
+      <a href="docs/features/settings.md"><img src="docs/screenshots/settings.png" width="260" alt="The panel with Settings open"></a>
+    </td>
+    <td width="50%" valign="top">
       <h3>⬇️ <a href="docs/features/updates.md">Update with one click</a></h3>
       When a new version is out, the panel tells you. Click <b>Update</b> and MacAwake installs it and restarts, with no Terminal and no security prompts.<br><br>
       <a href="docs/features/updates.md"><img src="docs/screenshots/update.png" width="260" alt="A card in the panel: 'MacAwake 1.0.53 is out', with Later and Update buttons"></a>
     </td>
-    <td width="50%" valign="top"></td>
   </tr>
 </table>
 
@@ -156,6 +161,16 @@ Click the coffee cup in the menu bar to open the panel.
 - ⏳: timer running
 - 🌙: off
 
+## Let your AI agent control MacAwake
+
+AI coding agents such as Claude Code and Codex can keep your Mac awake by themselves while they work, and let it sleep as soon as they're done. To set it up once:
+
+1. [Install MacAwake](#get-started).
+2. Add MacAwake's skill to your agent: open Terminal and paste the one line from the [Technical guide](TECHNICAL.md#ai-agents-the-macawake-skill). It works for Claude Code, Codex and most other coding agents.
+3. Start a new session of your agent.
+
+From then on, your agent keeps your Mac awake when it starts a long task, such as a big refactor or a long test run, and lets it sleep when it's finished. You can also ask it yourself, for example *"keep my Mac awake while you run the tests"* or *"turn MacAwake off"*. Each request has a time limit and ends when the agent's session closes, so it can't stay on by accident. More in [Let your AI agent keep the Mac awake](docs/features/ai-agents.md).
+
 ## How MacAwake tells when an app is working
 
 For each app you watch, you choose one of two rules:
@@ -165,7 +180,7 @@ For each app you watch, you choose one of two rules:
 
 When a watched app stops working, MacAwake waits a few minutes (5 to start with, set by **Keep awake after**) before letting your Mac sleep. That covers short pauses, such as an AI agent waiting for a reply.
 
-A very long pause can still look like the work has finished, for example an agent thinking for a long time without doing anything else. AI agents with [MacAwake's skill](docs/features/run-a-job.md#let-your-ai-agent-keep-the-mac-awake) avoid this: they tell MacAwake when they start and finish, so there's nothing to guess.
+A very long pause can still look like the work has finished, for example an agent thinking for a long time without doing anything else. AI agents with [MacAwake's skill](docs/features/ai-agents.md) avoid this: they tell MacAwake when they start and finish, so there's nothing to guess.
 
 MacAwake only looks at how busy your own apps are. It doesn't read their files, windows or anything you type.
 
@@ -175,7 +190,7 @@ You can start a timer, add time, stop or switch mode without opening the panel. 
 
 - **Shortcuts:** add an **Open URLs** action with a MacAwake link. For example, *macawake://start?minutes=90* keeps your Mac awake for 90 minutes, and *macawake://off* turns MacAwake off. The other links are *extend*, *stop*, *always* and *calendar*.
 - **Terminal:** MacAwake includes a small Terminal command. Start a long job through it, such as an AI coding assistant, and your Mac stays awake exactly as long as the job runs. See [Stay awake while a job runs](docs/features/run-a-job.md).
-- **AI agents:** teach Claude Code, Codex and other AI coding agents to use MacAwake by themselves. They then keep your Mac awake while they work on a long task and let it sleep as soon as they're done. See [Let your AI agent keep the Mac awake](docs/features/run-a-job.md#let-your-ai-agent-keep-the-mac-awake).
+- **AI agents:** Claude Code, Codex and other coding agents can use MacAwake by themselves. See [Let your AI agent control MacAwake](#let-your-ai-agent-control-macawake).
 
 The full list of links and commands, and how to set up the command, are in the [Technical guide](TECHNICAL.md#automation-urls-and-the-macawake-command).
 
