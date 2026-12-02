@@ -97,6 +97,7 @@ func makeRig(_ test: XCTestCase, calendar: Bool = true, seed: (UserDefaults) -> 
     hooks.relaunch = relaunch
     hooks.checkLatest = checkLatest
     hooks.device = .desktop
+    hooks.agentHome = dir.appendingPathComponent("home", isDirectory: true)   // never the real transcripts
     hooks.calendars = calendars
     hooks.requestAccess = requestAccess
     let c = AwakeController(defaults: defaults, waker: waker, lid: lid, hooks: hooks)
@@ -119,6 +120,26 @@ func makeBundle(_ test: XCTestCase, wakeVersion: Int?, lidVersion: Int?) -> Bund
     script("wake-helper", wakeVersion)
     script("lid-helper", lidVersion)
     return Bundle(url: dir.deletingLastPathComponent().deletingLastPathComponent())!
+}
+
+/// A copy of a system program under another name (a process called `claude`, say), signed so macOS runs it.
+func copyProgram(_ test: XCTestCase, _ exe: String, as name: String) -> String {
+    let dest = makeTempDir(test).appendingPathComponent(name).path
+    try! FileManager.default.copyItem(atPath: exe, toPath: dest)
+    // A copied system program is killed by macOS until it carries its own signature.
+    let sign = Process()
+    sign.executableURL = URL(fileURLWithPath: "/usr/bin/codesign")
+    sign.arguments = ["--force", "-s", "-", dest]
+    sign.standardError = FileHandle.nullDevice
+    try! sign.run(); sign.waitUntilExit()
+    return dest
+}
+
+/// Writes a one-entry agent transcript at `path` under `home`.
+func writeTranscript(_ home: URL, _ path: String, _ entry: String) {
+    let url = home.appendingPathComponent(path)
+    try! FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try! (entry + "\n").write(to: url, atomically: true, encoding: .utf8)
 }
 
 /// Starts `/bin/sleep` (or another command) as a child that the test must stop.
