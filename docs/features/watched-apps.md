@@ -32,6 +32,10 @@ Pick the apps or tools you want MacAwake to watch, such as an AI coding agent. W
   <img src="../screenshots/apps.png" width="340" alt="The 'Stay awake while apps are working' setting switched on, listing claude with a green dot, codex and xcodebuild, each set to 'While working', with an Add button and 'Keep awake after 5 min'.">
 </p>
 
+### Extra: let Claude Code tell MacAwake when it's working
+
+MacAwake normally judges "busy" by how hard an app is working. An AI agent that waits a long time for a reply can look idle, and your Mac might sleep in the middle of its task. Claude Code can tell MacAwake exactly when a task starts and finishes, so a long wait isn't mistaken for being done. It's a one-time step: paste a few lines into Claude Code's settings. The [Technical guide](../../TECHNICAL.md#agent-hooks) has the lines to paste. Once that's done, your Mac stays awake from the moment you give Claude Code a task until it's done, then sleeps after the usual few minutes.
+
 ## What you'll see
 
 - A **green dot** next to each watched item that's busy right now.

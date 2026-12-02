@@ -203,6 +203,11 @@ final class AwakeController: ObservableObject {
     private let watcher = ProcessWatcher()
     private var lastWatchedActivity: Date?
     private let holds = ProcessHolds()
+    /// Agent turns reported by hooks (`macawake agent busy|idle`): a watched command counts as working
+    /// while its process has one, CPU or not. A turn whose end never arrives (an interrupted turn)
+    /// lapses this long after the last report.
+    private let agentTurns = ProcessHolds(lifetime: AwakeController.agentTurnTimeout)
+    nonisolated static let agentTurnTimeout: TimeInterval = 30 * 60
     private var timer: Timer?
     private var expiryTimer: Timer?
     private var power: SystemPower?
@@ -401,6 +406,7 @@ final class AwakeController: ObservableObject {
     private func startObserving() {
         // A held process exited.
         holds.onChange = { [weak self] in self?.refresh() }
+        agentTurns.onChange = { [weak self] in self?.refresh() }
 
         // Poll every 30 s so we catch event start/end boundaries.
         timer = Timer.scheduledTimer(withTimeInterval: Self.pollSeconds, repeats: true) { [weak self] _ in
@@ -508,6 +514,15 @@ final class AwakeController: ObservableObject {
         mode = .off
     }
 
+    /// Watched items that are active: by the process scan, or (commands) because their agent reported
+    /// a turn under way. Agent hooks report the exact start and end of a turn, which CPU can't see
+    /// while an agent waits on a slow model reply.
+    private func watchedWorking(now: Date) -> [WatchedItem] {
+        let scanned = Set(watcher.active(watchedItems, now: now))
+        let reported = agentTurns.pids.reduce(into: Set<String>()) { $0.formUnion(ProcessWatcher.names(of: $1)) }
+        return watchedItems.filter { scanned.contains($0) || ($0.kind == .command && reported.contains($0.id)) }
+    }
+
     // MARK: - URL commands (macawake://, the CLI, Shortcuts)
 
     /// Runs a validated `macawake://` command. Mode commands do exactly what the panel's controls do;
@@ -530,6 +545,12 @@ final class AwakeController: ObservableObject {
             refresh()
         case .release(let pid):
             holds.remove(pid: pid)
+            refresh()
+        case .busy(let pid):
+            if !agentTurns.add(pid: pid) { NSLog("MacAwake: refused agent turn for pid \(pid)") }
+            refresh()
+        case .idle(let pid):
+            agentTurns.remove(pid: pid)
             refresh()
         }
     }
@@ -578,7 +599,8 @@ final class AwakeController: ObservableObject {
 
         // Watched apps and commands (Calendar mode only), with a grace period after the last activity.
         let watching = mode == .auto && watchAppsEnabled && !watchedItems.isEmpty
-        let working = watching ? (isDemo ? demoWorking : watcher.active(watchedItems, now: now)) : []
+        agentTurns.prune(now: now)
+        let working = watching ? (isDemo ? demoWorking : watchedWorking(now: now)) : []
         if !working.isEmpty {
             lastWatchedActivity = now
             if recentWatched != working { recentWatched = working }

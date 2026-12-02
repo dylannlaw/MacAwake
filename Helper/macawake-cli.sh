@@ -19,6 +19,7 @@ Usage:
   $prog stop                      Stop the timer (then Off)
   $prog always | calendar | off   Switch mode
   $prog run [--] <command> [args] Run a command and keep awake until it exits, whatever the mode
+  $prog agent busy | idle         For agent hooks: a turn started or ended in the agent that ran the hook
   $prog status                    Show the current mode and timer
   $prog help
 EOF
@@ -32,6 +33,24 @@ check_minutes() {
     local n=$((10#$1))
     (( n >= 1 && n <= max_minutes )) || return 1
     echo "$n"
+}
+
+# The process that ran this agent hook: the nearest ancestor that isn't a shell (hooks usually run
+# through `sh -c`). Prints its PID, or fails.
+agent_pid() {
+    local pid=$PPID comm i
+    for i in 1 2 3 4 5; do
+        [[ "$pid" =~ ^[0-9]{1,7}$ && "$pid" -gt 1 ]] || return 1
+        comm=$(ps -o comm= -p "$pid" 2>/dev/null) || return 1
+        comm=${comm##*/}
+        comm=${comm#-}
+        case "$comm" in
+            sh|bash|zsh|dash|fish|env) pid=$(ps -o ppid= -p "$pid" 2>/dev/null | tr -d ' ') ;;
+            "") return 1 ;;
+            *) echo "$pid"; return 0 ;;
+        esac
+    done
+    return 1
 }
 
 send() {
@@ -72,6 +91,18 @@ case "$cmd" in
             exec caffeinate -i "$@"
         fi
         exec "$@"
+        ;;
+    agent)
+        # Called by agent hooks on every turn, so it must stay quiet and never fail the hook: no output,
+        # and exit 0 even when MacAwake isn't there. Exit 1 (not 2) on misuse, which hooks don't treat as "block".
+        state="${1:-}"
+        if [[ $# -ne 1 || ( "$state" != busy && "$state" != idle ) ]]; then
+            echo "$prog: agent needs busy or idle" >&2
+            exit 1
+        fi
+        pid=$(agent_pid) || exit 0
+        open -g "macawake://$state?pid=$pid" >/dev/null 2>&1 </dev/null
+        exit 0
         ;;
     status)
         [[ $# -eq 0 ]] || die "status takes no arguments"

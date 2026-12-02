@@ -54,9 +54,32 @@ In Calendar mode with **Stay awake while apps are working** on, the Mac also sta
 - **Items** are apps (by bundle ID, matched against `NSWorkspace.runningApplications`) or commands (by executable name). Launch/quit notifications refresh at once for apps; commands are seen on the next 30 s refresh.
 - **Command matching:** only the current user's processes (`proc_listallpids` + `PROC_PIDT_SHORTBSDINFO`). A process matches on its short name (`p_comm`), or its executable's file name when `p_comm` is cut at 16 characters. For interpreters and shells (`node`, `bun`, `deno`, `python*`, `ruby`, `perl`, `bash`, `sh`, `zsh`) it also matches the base name of `argv[0]` and of the first non-option argument (via `KERN_PROCARGS2`, extension `.js`/`.mjs`/`.cjs`/`.ts`/`.py` dropped), so `node …/bin/codex.js` counts as `codex`.
 - **Rules:** *While open* (`running`) = a match exists. *While working* (`working`) = the matched processes **plus all their descendants** used at least 1 % of one core since the previous sample. CPU is `proc_pid_rusage(RUSAGE_INFO_V2)` user + system + reaped-children time, converted from Mach ticks. A process first seen after the previous sample counts all its CPU as new. This matters because the Claude desktop app keeps an idle `claude` process per open session.
+- **Agent turns (Claude Code hooks):** CPU can't tell an agent waiting on a slow model reply from an idle one. With the hooks below, the agent reports each turn itself: `macawake agent busy` when a turn starts or a tool finishes, `macawake agent idle` when the turn ends. A watched command counts as working while one of its processes has a reported turn, whatever its CPU. The CPU rule still applies on top, so agents without hooks work as before. See [Agent hooks](#agent-hooks).
 - **Sampling:** samples less than 10 s apart reuse the last result; a gap over 120 s (for example sleep) discards the baseline, so the first scan after a wake counts nothing as working. A scan of about 600 processes takes about 3–4 ms.
 - **Sleep:** watched items never call `IOPMAssertionDeclareUserActivity`; only events do, so a check-in dark wake never turns the screen on for an agent. No wakes are scheduled for watched items. Always, Timer and Off ignore them.
 - **Assertion reason:** `MacAwake: claude is working` (or `… and 2 more are working`).
+
+### Agent hooks
+
+Claude Code can run a command when a turn starts and ends. Add this to `~/.claude/settings.json` (merge it into an existing `hooks` block). It uses the command inside the app, so it works without the `PATH` link:
+
+```json
+{
+  "hooks": {
+    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "/Applications/MacAwake.app/Contents/Resources/macawake agent busy" }] }],
+    "PostToolUse": [{ "matcher": "*", "hooks": [{ "type": "command", "command": "/Applications/MacAwake.app/Contents/Resources/macawake agent busy" }] }],
+    "Stop": [{ "hooks": [{ "type": "command", "command": "/Applications/MacAwake.app/Contents/Resources/macawake agent idle" }] }]
+  }
+}
+```
+
+`claude` must also be in the watched list (**Add › AI agents**), in Calendar mode with **Stay awake while apps are working** on. Hooks never keep the Mac awake in Off, Always or Timer, or for anything that isn't watched.
+
+- **Which process:** `macawake agent` walks up from its parent past shells (`sh`, `bash`, `zsh`, `dash`, `fish`, `env`, at most 5 steps) to the process that ran the hook, and sends `macawake://busy?pid=…` or `idle?pid=…`. The app matches that PID's names against the watched commands the same way the scan does (`ProcessWatcher.names(of:)`), so an npm-installed `node …/claude` counts as `claude`.
+- **When it ends:** at `idle` (the grace period then applies as usual), when the process exits (`DispatchSource` exit, the same as `macawake run`), or **30 minutes** after the last `busy`. The timeout covers turns that end without a `Stop`, such as a turn you interrupt with Esc. `PostToolUse` restarts it on every tool call, so only a single model reply over 30 minutes with no tool calls lapses early, and then the CPU rule and grace period still apply.
+- **Quiet and safe for the agent:** `macawake agent` prints nothing (`UserPromptSubmit` output would be added to the prompt) and exits 0 even when MacAwake isn't installed. Misuse exits 1, never 2, which Claude Code would treat as "block". Each call takes about as long as one `open -g`.
+- **Limits:** at most 16 agent processes are tracked at once, and only the current user's. Any local process or web page can open `macawake://busy?pid=…`, so at worst a watched agent is kept awake for 30 minutes; it can't keep anything else awake.
+- **Codex** and other agents have no turn-start hook MacAwake uses yet, so they rely on the CPU rule.
 
 ## Wake from sleep: the helper
 
@@ -178,6 +201,7 @@ sudo ln -sf /Applications/MacAwake.app/Contents/Resources/macawake /usr/local/bi
 | `macawake stop` | Ends the timer |
 | `macawake always` / `calendar` / `off` | Switches mode |
 | `macawake run [--] <command> [args…]` | Runs the command and keeps the Mac awake until it exits |
+| `macawake agent busy` / `agent idle` | For agent hooks: a turn started or ended in the agent that ran the hook. See [Agent hooks](#agent-hooks). |
 | `macawake status` | Prints the mode and timer end (from `defaults`). Holds aren't shown. |
 
 Arguments are checked before anything is sent (exit code 2 on bad input), and the app checks them again.
@@ -452,7 +476,7 @@ MACAWAKE_FAKE_DEVICE=desktop MACAWAKE_FAKE_POWER=ac:100 build/MacAwake.app/Conte
 | `Helper/wake-helper.sh` | The root helper that schedules wakes with `pmset` |
 | `Helper/lid-helper.sh` | The root helper that switches `pmset disablesleep` while a lease is valid |
 | `Sources/MacAwake/URLCommand.swift` | `macawake://` parsing and validation; the app delegate that receives URLs |
-| `Sources/MacAwake/ProcessHolds.swift` | Keep-awake holds for `macawake run` |
+| `Sources/MacAwake/ProcessHolds.swift` | Keep-awake holds for `macawake run`, and agent turns reported by hooks |
 | `Helper/macawake-cli.sh` | The `macawake` command (copied into the app as `Resources/macawake`) |
 | `Resources/AppIcon.icns`, `Branding/` | App icon and the script that draws it |
 | `MacAwake.entitlements` | Calendar entitlement for hardened-runtime signing |

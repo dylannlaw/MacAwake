@@ -460,6 +460,47 @@ final class AwakeControllerTests: XCTestCase {
         XCTAssertEqual(r.controller.activeWatched, [])
     }
 
+    func testAgentTurnCountsAsWorkingWithoutCPU() {
+        let r = makeRig(self)
+        let agent = spawn(self)   // idle: uses no CPU
+        r.controller.watchAppsEnabled = true
+        r.controller.watchedItems = [.command("sleep"), .command("other")]
+        XCTAssertFalse(r.controller.isAwake)
+        // A hook says a turn started.
+        r.controller.perform(.busy(pid: agent.processIdentifier))
+        XCTAssertTrue(r.controller.isAwake)
+        XCTAssertEqual(r.controller.activeWatched.map(\.id), ["sleep"])
+        XCTAssertEqual(r.controller.statusLine, "Awake — sleep is working")
+        // The turn ended: the usual grace period, then sleep.
+        r.controller.perform(.idle(pid: agent.processIdentifier))
+        XCTAssertEqual(r.controller.activeWatched, [])
+        XCTAssertNotNil(r.controller.watchGraceUntil)
+        r.controller.watchGraceMinutes = 0
+        XCTAssertFalse(r.controller.isAwake)
+        // Off still means off.
+        r.controller.perform(.busy(pid: agent.processIdentifier))
+        r.controller.mode = .off
+        XCTAssertFalse(r.controller.isAwake)
+        // Other users' processes are refused.
+        r.controller.mode = .auto
+        r.controller.perform(.idle(pid: agent.processIdentifier))
+        r.controller.perform(.busy(pid: 1))
+        XCTAssertFalse(r.controller.isAwake)
+    }
+
+    func testAgentTurnEndsWhenTheAgentExits() {
+        let r = makeRig(self)
+        let agent = spawn(self)
+        r.controller.watchAppsEnabled = true
+        r.controller.watchGraceMinutes = 0
+        r.controller.watchedItems = [.command("sleep")]
+        r.controller.perform(.busy(pid: agent.processIdentifier))
+        XCTAssertTrue(r.controller.isAwake)
+        agent.terminate(); agent.waitUntilExit()
+        r.controller.refresh()
+        XCTAssertFalse(r.controller.isAwake)
+    }
+
     func testFinishedLineWithSeveralItems() {
         let r = makeRig(self)
         _ = spawn(self, "/usr/bin/yes", [])

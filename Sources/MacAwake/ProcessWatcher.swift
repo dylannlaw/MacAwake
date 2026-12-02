@@ -133,21 +133,34 @@ final class ProcessWatcher {
             guard proc_pidinfo(pid, PROC_PIDT_SHORTBSDINFO, 0, &info, size) == size,
                   info.pbsi_uid == uid else { continue }
 
-            let comm = withUnsafeBytes(of: info.pbsi_comm) { raw in
-                String(decoding: raw.prefix { $0 != 0 }, as: UTF8.self)
-            }.lowercased()
-            var names: Set<String> = [comm]
-            // `p_comm` is cut at 16 characters; the executable path has the full name.
-            if comm.count >= 15, let path = Self.path(of: pid) { names.insert(path) }
-            // Scripts run by an interpreter (`node …/bin/codex.js`): match on what it runs.
-            if Self.interpreters.contains(where: { comm.hasPrefix($0) }) {
-                names.formUnion(Self.scriptNames(of: pid))
-            }
-
-            procs[pid] = Proc(names: names, cpuNanos: Self.cpuNanos(of: pid))
+            procs[pid] = Proc(names: Self.names(of: pid, info: info), cpuNanos: Self.cpuNanos(of: pid))
             children[pid_t(info.pbsi_ppid), default: []].append(pid)
         }
         return (procs, children)
+    }
+
+    /// The names a watched command can match for `pid`, the same way the scan matches them.
+    /// Empty when the process is gone or belongs to another user.
+    static func names(of pid: pid_t) -> Set<String> {
+        var info = proc_bsdshortinfo()
+        let size = Int32(MemoryLayout<proc_bsdshortinfo>.size)
+        guard pid > 0, proc_pidinfo(pid, PROC_PIDT_SHORTBSDINFO, 0, &info, size) == size,
+              info.pbsi_uid == getuid() else { return [] }
+        return names(of: pid, info: info)
+    }
+
+    private static func names(of pid: pid_t, info: proc_bsdshortinfo) -> Set<String> {
+        let comm = withUnsafeBytes(of: info.pbsi_comm) { raw in
+            String(decoding: raw.prefix { $0 != 0 }, as: UTF8.self)
+        }.lowercased()
+        var names: Set<String> = [comm]
+        // `p_comm` is cut at 16 characters; the executable path has the full name.
+        if comm.count >= 15, let path = path(of: pid) { names.insert(path) }
+        // Scripts run by an interpreter (`node …/bin/codex.js`): match on what it runs.
+        if interpreters.contains(where: { comm.hasPrefix($0) }) {
+            names.formUnion(scriptNames(of: pid))
+        }
+        return names
     }
 
     private static func path(of pid: pid_t) -> String? {
