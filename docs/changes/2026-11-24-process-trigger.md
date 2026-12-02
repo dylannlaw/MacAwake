@@ -62,6 +62,5 @@ This is gap #3 in the competitor gap analysis. Amphetamine has app and process t
 
 - **Battery safeguards** (parallel session): its battery check should gate `watchedAwake` too. It's one condition in `refresh()`, added by whichever change merges second.
 - **Closed-lid** (parallel session): if closed-lid keys off "MacAwake is keeping the Mac awake", a working agent counts automatically.
-- Agents waiting on long model replies: addressed for Claude Code by [Agent hooks](2026-12-02-agent-turn-hooks.md).
 - The 1 % threshold is a first guess. If agents waiting on very long model replies go idle for more than the grace period, raise the default grace or add network activity as a signal.
 - `--preview-panel` instances still run the full controller (an existing follow-up from the check-in note).

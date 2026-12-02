@@ -10,7 +10,6 @@ Design notes and change history. Read these before you change the project (see [
 
 ## Change notes (newest first)
 
-- [2026-12-02 · Agent hooks: Claude Code reports when it's working](changes/2026-12-02-agent-turn-hooks.md): `macawake agent busy|idle` from Claude Code hooks makes a watched agent count as working for the whole turn, not only while it uses CPU.
 - [2026-11-24 · Codecov coverage badge](changes/2026-11-24-coverage-badge.md): `main` coverage is uploaded to Codecov from the Tests workflow and shown as a README badge.
 - [2026-11-24 · Unit tests and code-only releases](changes/2026-11-24-unit-tests.md): an XCTest suite with a 95% coverage gate, test hooks so tests never touch the real Mac, and releases only when shipped code changes.
 - [2026-11-24 · In-app updates](changes/2026-11-24-in-app-updates.md): the panel shows when a new version is out and installs it with one click (checksum and signature checked, no Open Anyway step); **Check for updates** setting and **⋯ › Check for Updates…**.

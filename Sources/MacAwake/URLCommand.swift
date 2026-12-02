@@ -10,10 +10,6 @@ enum URLCommand: Equatable {
     case setMode(Mode)
     case hold(pid: pid_t)
     case release(pid: pid_t)
-    /// An agent hook says a turn started (or is still going) in this process.
-    case busy(pid: pid_t)
-    /// An agent hook says the turn in this process ended.
-    case idle(pid: pid_t)
 
     /// Longest timer a URL may set: 24 h.
     static let maxMinutes = 1440
@@ -49,9 +45,6 @@ enum URLCommand: Equatable {
         case "hold", "release":
             guard only(["pid"]), let p = query["pid"], let pid = pid(p) else { return nil }
             return host == "hold" ? .hold(pid: pid) : .release(pid: pid)
-        case "busy", "idle":
-            guard only(["pid"]), let p = query["pid"], let pid = pid(p) else { return nil }
-            return host == "busy" ? .busy(pid: pid) : .idle(pid: pid)
         case "stop", "always", "calendar", "off":
             guard query.isEmpty else { return nil }
             switch host {

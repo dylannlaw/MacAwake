@@ -81,19 +81,6 @@ final class ProcessHoldsTests: XCTestCase {
         XCTAssertTrue(holds.isEmpty)
     }
 
-    func testLifetimeRestartsWhenAddedAgain() {
-        let holds = ProcessHolds(lifetime: 60)
-        let p = spawn(self)
-        let t0 = Date()
-        XCTAssertTrue(holds.add(pid: p.processIdentifier, now: t0))
-        XCTAssertEqual(holds.pids, [p.processIdentifier])
-        XCTAssertTrue(holds.add(pid: p.processIdentifier, now: t0.addingTimeInterval(50)))   // still going
-        holds.prune(now: t0.addingTimeInterval(100))     // 50 s since the last add: kept
-        XCTAssertEqual(holds.pids, [p.processIdentifier])
-        holds.prune(now: t0.addingTimeInterval(111))     // over 60 s: lapsed
-        XCTAssertTrue(holds.isEmpty)
-    }
-
     func testNamesAreOldestFirst() {
         let holds = ProcessHolds()
         let a = spawn(self), b = spawn(self, "/usr/bin/tail", ["-f", "/dev/null"])
@@ -168,20 +155,6 @@ final class ProcessWatcherTests: XCTestCase {
         // Only open-rule apps: no scan state is kept.
         let open = WatchedItem(kind: .app, id: id, name: "App", rule: .running)
         XCTAssertEqual(w.active([open], now: t0.addingTimeInterval(60)), [open])
-    }
-
-    func testNamesOfOneProcess() throws {
-        let p = spawn(self)
-        XCTAssertTrue(ProcessWatcher.names(of: p.processIdentifier).contains("sleep"))
-        let dir = makeTempDir(self)
-        let script = dir.appendingPathComponent("codex.js")
-        try "sleep 60\n".write(to: script, atomically: true, encoding: .utf8)
-        let shell = spawn(self, "/bin/bash", [script.path])
-        Thread.sleep(forTimeInterval: 0.5)
-        XCTAssertTrue(ProcessWatcher.names(of: shell.processIdentifier).contains("codex"))
-        XCTAssertEqual(ProcessWatcher.names(of: 1), [])            // root's, not ours
-        XCTAssertEqual(ProcessWatcher.names(of: 99_999_999), [])   // no such process
-        XCTAssertEqual(ProcessWatcher.names(of: 0), [])
     }
 
     func testScriptsRunByInterpreters() throws {

@@ -3,25 +3,16 @@ import Foundation
 
 /// Temporary "stay awake while this process runs" holds, added by `macawake://hold?pid=…`
 /// (what `macawake run` sends). Held only in memory; they never change the mode.
-///
-/// A second instance with a shorter `lifetime` holds agent turns reported by `macawake://busy?pid=…`.
 @MainActor
 final class ProcessHolds {
     static let maxHolds = 16
     static let maxAge: TimeInterval = 24 * 3600
 
-    /// A hold is dropped this long after it was last added.
-    let lifetime: TimeInterval
-
-    init(lifetime: TimeInterval = 24 * 3600) {   // the same as `maxAge`
-        self.lifetime = lifetime
-    }
-
     private struct Hold {
         let startSec: UInt64
         let startUsec: UInt64
         let name: String
-        var added: Date
+        let added: Date
         let source: DispatchSourceProcess
     }
 
@@ -29,13 +20,13 @@ final class ProcessHolds {
     /// Called when a held process exits, so the controller can refresh straight away.
     var onChange: (() -> Void)?
 
-    /// Adds a hold on `pid`, or restarts its `lifetime` if it's already held. Refused when the process
-    /// doesn't exist, belongs to another user, or there are already `maxHolds`.
+    /// Adds a hold on `pid`. Refused when the process doesn't exist, belongs to another user,
+    /// or there are already `maxHolds`.
     @discardableResult
     func add(pid: pid_t, now: Date = Date()) -> Bool {
         prune(now: now)
         guard let info = Self.info(pid), info.pbi_uid == getuid() else { return false }
-        if holds[pid] != nil { holds[pid]?.added = now; return true }
+        if holds[pid] != nil { return true }
         guard holds.count < Self.maxHolds else { return false }
 
         let source = DispatchSource.makeProcessSource(identifier: pid, eventMask: .exit, queue: .main)
@@ -57,12 +48,12 @@ final class ProcessHolds {
     }
 
     /// Drops holds whose process has ended (or whose PID now belongs to a different process,
-    /// detected by its start time) and holds last added more than `lifetime` ago.
+    /// detected by its start time) and holds older than `maxAge`.
     func prune(now: Date = Date()) {
         for (pid, h) in holds {
             let info = Self.info(pid)
             let same = info.map { $0.pbi_start_tvsec == h.startSec && $0.pbi_start_tvusec == h.startUsec } ?? false
-            if !same || now.timeIntervalSince(h.added) > lifetime { remove(pid: pid) }
+            if !same || now.timeIntervalSince(h.added) > Self.maxAge { remove(pid: pid) }
         }
     }
 
@@ -72,9 +63,6 @@ final class ProcessHolds {
     }
 
     var isEmpty: Bool { holds.isEmpty }
-
-    /// The held process IDs.
-    var pids: [pid_t] { Array(holds.keys) }
 
     private static func info(_ pid: pid_t) -> proc_bsdinfo? {
         var info = proc_bsdinfo()
