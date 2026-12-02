@@ -3,8 +3,9 @@
 <h1 align="center">MacAwake</h1>
 
 <p align="center">
-  <b>Your AI agent keeps working. Your Mac stays awake for it, then sleeps.</b><br>
-  Claude Code, Codex and other coding agents can ask MacAwake to keep your Mac awake while they work, and let it sleep the moment they're done. It also follows your calendar, runs timers and keeps long jobs going.<br>
+  <b>Your Mac stays awake while the work is happening, then sleeps.</b><br>
+  📅 During your <b>calendar events</b> · 🤖 While your <b>AI agents</b> work · 🖥️ While your <b>apps are open or busy</b><br>
+  Claude Code, Codex and other coding agents can ask MacAwake themselves, and it lets your Mac sleep the moment they're done.<br>
   <a href="#get-started"><b>⬇︎ Install MacAwake</b></a>
   · Free · Works on any Mac with macOS 14 or later
 </p>
@@ -28,6 +29,7 @@
 - [What it can do](#what-it-can-do)
 - [Get started](#get-started)
 - [Using MacAwake](#using-macawake)
+- [How MacAwake tells when an app is working](#how-macawake-tells-when-an-app-is-working)
 - [Control it from Shortcuts or scripts](#control-it-from-shortcuts-or-scripts)
 - [Good to know](#good-to-know)
 - [Contributing](#contributing)
@@ -37,11 +39,13 @@
 
 You give an AI agent a big task and walk away. Twenty minutes later your Mac goes to sleep, and the agent stops halfway through. You come back to half-finished work.
 
-Most keep-awake apps only give you an on/off switch. You either have to remember to turn it on and off, or you leave your Mac awake all night. MacAwake works with your AI agents instead:
+Most keep-awake apps only give you an on/off switch. You either have to remember to turn it on and off, or you leave your Mac awake all night. MacAwake keeps it awake only while something is actually happening:
 
 - **Agents keep the Mac awake themselves.** Add MacAwake's skill to Claude Code, Codex or another coding agent once. From then on, the agent keeps your Mac awake when it starts a long task and lets it sleep as soon as it's finished. You don't need to guess how long it will take or remember to turn anything off. [How it works](docs/features/run-a-job.md#let-your-ai-agent-keep-the-mac-awake)
-- **It never stays on by accident.** Every request has a time limit and ends when the agent's session closes, so a forgotten request can't keep your Mac awake for good.
-- **It covers the rest of your day too.** MacAwake can also follow your calendar, run a timer, watch your apps, and keep a MacBook running with the lid closed.
+- **It follows your calendar.** Block time for a long task or a meeting, and your Mac stays awake for exactly that time. [Calendar mode](docs/features/calendar.md)
+- **It watches the apps you choose.** Your Mac stays awake while a chosen app is open, or only while it's actually busy, such as a build, an export or an agent you didn't add the skill to. [How MacAwake tells when an app is working](#how-macawake-tells-when-an-app-is-working)
+- **It never stays on by accident.** Agent requests have a time limit and end when the agent's session closes, and an app left open but idle doesn't count as working.
+- **And the basics:** a timer, an always-on switch, and keeping a MacBook running with the lid closed.
 
 ## What it can do
 
@@ -152,6 +156,19 @@ Click the coffee cup in the menu bar to open the panel.
 - ⏳: timer running
 - 🌙: off
 
+## How MacAwake tells when an app is working
+
+For each app you watch, you choose one of two rules:
+
+- **While open:** your Mac stays awake whenever the app is running, busy or not. Use it for apps like meeting recorders.
+- **While working** (the default): your Mac stays awake only while the app is actually doing something. About every 30 seconds, MacAwake checks how much processing power the app uses, together with everything it has started, such as the build steps, tests and scripts an AI agent runs. An app doing real work uses some all the time. An app sitting idle uses almost none, so it doesn't count.
+
+When a watched app stops working, MacAwake waits a few minutes (5 to start with, set by **Keep awake after**) before letting your Mac sleep. That covers short pauses, such as an AI agent waiting for a reply.
+
+A very long pause can still look like the work has finished, for example an agent thinking for a long time without doing anything else. AI agents with [MacAwake's skill](docs/features/run-a-job.md#let-your-ai-agent-keep-the-mac-awake) avoid this: they tell MacAwake when they start and finish, so there's nothing to guess.
+
+MacAwake only looks at how busy your own apps are. It doesn't read their files, windows or anything you type.
+
 ## Control it from Shortcuts or scripts
 
 You can start a timer, add time, stop or switch mode without opening the panel. This is handy for automations and for AI tools that run on their own.
@@ -166,7 +183,7 @@ The full list of links and commands, and how to set up the command, are in the [
 
 - **Which calendars?** Any calendar that appears in Apple's Calendar app, including Google, Outlook and Exchange. Add the account in **System Settings › Internet Accounts**.
 - **Declined or cancelled events** never keep your Mac awake.
-- **Watched apps** only count while the Mac is awake: they can't wake a sleeping Mac, and an AI agent left open but idle doesn't keep it awake when set to **While working**.
+- **Watched apps** only count while the Mac is awake: they can't wake a sleeping Mac, and an AI agent left open but idle doesn't keep it awake when set to **While working**. See [how MacAwake tells when an app is working](#how-macawake-tells-when-an-app-is-working).
 - **Closing a MacBook's lid** puts it to sleep as usual, unless you've turned on **Keep awake with lid closed**. With that on, the Mac only stays awake with the lid closed while MacAwake is keeping it awake (for example during an event, while a watched app or command is working, in Always mode or while a timer runs). It goes back to normal as soon as MacAwake stops, and if MacAwake quits or crashes, normal sleep comes back by itself within a few minutes.
 - **Don't put your Mac in a bag or sleeve** while it's awake with the lid closed: it can overheat. MacAwake pauses lid-closed mode if the Mac gets too hot, or if the battery drops to 20% (it starts again above 25% or when you plug in). While it's on, choosing **Sleep** from the Apple menu won't put the Mac to sleep.
 - **New events while your Mac sleeps:** if you add an event from your phone while the Mac is asleep, MacAwake still catches it by briefly checking your calendar every 15 minutes (you can change this). An event added less than 15 minutes before it starts might be missed. See [Wake from sleep](docs/features/wake-from-sleep.md#catching-events-added-while-your-mac-sleeps).
