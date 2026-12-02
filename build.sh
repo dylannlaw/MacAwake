@@ -41,7 +41,6 @@ cp Resources/AppIcon.icns "$APP_DIR/Contents/Resources/AppIcon.icns"
 cp Helper/wake-helper.sh "$APP_DIR/Contents/Resources/wake-helper.sh"
 cp Helper/lid-helper.sh "$APP_DIR/Contents/Resources/lid-helper.sh"
 install -m 755 Helper/macawake-cli.sh "$APP_DIR/Contents/Resources/macawake"
-cp skills/macawake/SKILL.md "$APP_DIR/Contents/Resources/SKILL.md"
 
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${VERSION}" "$APP_DIR/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${BUILD_NUMBER}" "$APP_DIR/Contents/Info.plist"

@@ -26,7 +26,7 @@ The same command, and MacAwake links in Shortcuts, can also start a timer, add t
 
 MacAwake comes with instructions (a "skill") for AI coding agents such as Claude Code and Codex that teach them when and how to keep your Mac awake. Once it's added, the agent keeps your Mac awake by itself when it starts a long task, and lets it sleep as soon as the task is done, without you starting anything in a special way.
 
-- It's a one-time step: run one line in Terminal. You can add it the way most skills are added, or with MacAwake's own command, which doesn't need anything else installed. The [Technical guide](../../TECHNICAL.md#ai-agents-the-macawake-skill) has both lines.
+- It's a one-time step: run one line in Terminal, the same way most skills for AI agents are added. The [Technical guide](../../TECHNICAL.md#ai-agents-the-macawake-skill) has the line.
 - The agent only keeps the Mac awake while it's working. It doesn't change your mode.
 - Every request has a time limit (an hour unless the agent asks for more), and it ends anyway when the agent's session closes. A forgotten request can't keep your Mac awake for good.
 - MacAwake doesn't read anything from the agent or its files. The agent simply asks.
