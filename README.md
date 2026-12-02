@@ -3,7 +3,8 @@
 <h1 align="center">MacAwake</h1>
 
 <p align="center">
-  Keep your Mac awake when you need it, and only then.<br>
+  <b>Your AI agent keeps working. Your Mac stays awake for it, then sleeps.</b><br>
+  Claude Code, Codex and other coding agents can ask MacAwake to keep your Mac awake while they work, and let it sleep the moment they're done. It also follows your calendar, runs timers and keeps long jobs going.<br>
   <a href="#get-started"><b>⬇︎ Install MacAwake</b></a>
   · Free · Works on any Mac with macOS 14 or later
 </p>
@@ -34,9 +35,13 @@
 
 ## Why MacAwake?
 
-More and more work now happens on your Mac while you're away from it. AI assistants write code, tools run long jobs, and apps record and transcribe your meetings. If your Mac falls asleep halfway through, that work stops.
+You give an AI agent a big task and walk away. Twenty minutes later your Mac goes to sleep, and the agent stops halfway through. You come back to half-finished work.
 
-Most keep-awake apps only give you an on/off switch. You either have to remember to turn it on and off, or you leave your Mac awake all the time. MacAwake is more flexible: it keeps your Mac awake for exactly as long as you need.
+Most keep-awake apps only give you an on/off switch. You either have to remember to turn it on and off, or you leave your Mac awake all night. MacAwake works with your AI agents instead:
+
+- **Agents keep the Mac awake themselves.** Add MacAwake's skill to Claude Code, Codex or another coding agent once. From then on, the agent keeps your Mac awake when it starts a long task and lets it sleep as soon as it's finished. You don't need to guess how long it will take or remember to turn anything off. [How it works](docs/features/run-a-job.md#let-your-ai-agent-keep-the-mac-awake)
+- **It never stays on by accident.** Every request has a time limit and ends when the agent's session closes, so a forgotten request can't keep your Mac awake for good.
+- **It covers the rest of your day too.** MacAwake can also follow your calendar, run a timer, watch your apps, and keep a MacBook running with the lid closed.
 
 ## What it can do
 
