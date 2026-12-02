@@ -52,9 +52,12 @@ on:
 permissions:
   contents: read
 
+# A new commit on a pull request cancels that PR's older build: only the latest commit matters there.
+# Pushes to main never cancel, so a release that has started always finishes (a cancelled one could
+# leave a release with no zip or checksum). GitHub still keeps only the newest waiting run per group.
 concurrency:
   group: release-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
