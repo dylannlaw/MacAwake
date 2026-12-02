@@ -166,7 +166,7 @@ Click the coffee cup in the menu bar to open the panel.
 AI coding agents such as Claude Code and Codex can keep your Mac awake by themselves while they work, and let it sleep as soon as they're done. To set it up once:
 
 1. [Install MacAwake](#get-started).
-2. Add MacAwake's skill to your agent: open Terminal and paste the one line from the [Technical guide](TECHNICAL.md#ai-agents-the-macawake-skill). It works for Claude Code, Codex and most other coding agents.
+2. Add MacAwake's skill to your agent: open Terminal and paste the one line shown in [How to set it up](docs/features/ai-agents.md#how-to-set-it-up). It works for Claude Code, Codex and most other coding agents.
 3. Start a new session of your agent.
 
 From then on, your agent keeps your Mac awake when it starts a long task, such as a big refactor or a long test run, and lets it sleep when it's finished. You can also ask it yourself, for example *"keep my Mac awake while you run the tests"* or *"turn MacAwake off"*. Each request has a time limit and ends when the agent's session closes, so it can't stay on by accident. More in [Let your AI agent keep the Mac awake](docs/features/ai-agents.md).

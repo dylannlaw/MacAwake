@@ -19,7 +19,13 @@ AI coding agents such as Claude Code and Codex can control MacAwake themselves. 
 It's a one-time step. You teach your agent how to use MacAwake by adding MacAwake's *skill*: a short set of instructions that agents read.
 
 1. [Install MacAwake](../../README.md#get-started), if you haven't already.
-2. Open Terminal and paste the one line from the [Technical guide](../../TECHNICAL.md#ai-agents-the-macawake-skill). It works for Claude Code, Codex and most other coding agents. It needs Node.js, which most people who use coding agents already have.
+2. Open Terminal, paste this line and press Return:
+
+   ```bash
+   npx skills add dylannlaw/MacAwake -g -a claude-code -a codex
+   ```
+
+   This adds the skill for Claude Code and Codex. If you use a different agent, leave out the end of the line (`-a claude-code -a codex`) and pick your agents from the list it shows. It needs Node.js, which most people who use coding agents already have. If Terminal says `npx: command not found`, install Node.js from [nodejs.org](https://nodejs.org) first.
 3. Start a new session of your agent.
 
 That's it. From then on, the agent decides by itself when a task is long enough to need it. You can also ask it directly.
