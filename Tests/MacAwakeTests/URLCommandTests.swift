@@ -72,6 +72,11 @@ final class URLCommandTests: XCTestCase {
         XCTAssertNil(parse("macawake://hold?pid=abc"))
         XCTAssertNil(parse("macawake://hold"))
         XCTAssertNil(parse("macawake://hold?pid=5&x=1"))
+        XCTAssertEqual(parse("macawake://hold?pid=123&minutes=60"), .hold(pid: 123, minutes: 60))
+        XCTAssertNil(parse("macawake://hold?pid=123&minutes=0"))
+        XCTAssertNil(parse("macawake://hold?pid=123&minutes=1441"))
+        XCTAssertNil(parse("macawake://hold?minutes=60"))
+        XCTAssertNil(parse("macawake://release?pid=123&minutes=5"))
     }
 
     func testRejectsMalformedURLs() {

@@ -35,8 +35,9 @@ The same command, and MacAwake links in Shortcuts, can also start a timer, add t
 - If MacAwake isn't open, the command opens it. If that doesn't work, the job still keeps your Mac awake using macOS's own tool.
 - If you quit MacAwake while a job is running, MacAwake stops keeping the Mac awake for it.
 - To watch an app or agent every time it works, without starting it in a special way, see [Stay awake while apps are working](watched-apps.md).
+- To let an AI agent such as Claude Code or Codex do this by itself, see [Let your AI agent keep the Mac awake](ai-agents.md).
 
 ## Related
 
-- [Stay awake while apps are working](watched-apps.md) · [Timer](timer.md) · [Off](off.md)
+- [Let your AI agent keep the Mac awake](ai-agents.md) · [Stay awake while apps are working](watched-apps.md) · [Timer](timer.md) · [Off](off.md)
 - The [Technical guide](../../TECHNICAL.md#automation-urls-and-the-macawake-command) lists every command and link.

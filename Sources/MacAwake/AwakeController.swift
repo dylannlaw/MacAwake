@@ -525,8 +525,10 @@ final class AwakeController: ObservableObject {
             stopTimed()
         case .setMode(let m):
             mode = m
-        case .hold(let pid):
-            if !holds.add(pid: pid) { NSLog("MacAwake: refused hold for pid \(pid)") }
+        case .hold(let pid, let minutes):
+            if !holds.add(pid: pid, lifetime: minutes.map { Double($0) * 60 }) {
+                NSLog("MacAwake: refused hold for pid \(pid)")
+            }
             refresh()
         case .release(let pid):
             holds.remove(pid: pid)

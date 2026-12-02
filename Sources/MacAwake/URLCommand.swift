@@ -8,7 +8,8 @@ enum URLCommand: Equatable {
     case extend(minutes: Int)
     case stop
     case setMode(Mode)
-    case hold(pid: pid_t)
+    /// Keep awake while `pid` runs; with `minutes`, for at most that long (asking again extends it).
+    case hold(pid: pid_t, minutes: Int? = nil)
     case release(pid: pid_t)
 
     /// Longest timer a URL may set: 24 h.
@@ -42,9 +43,14 @@ enum URLCommand: Equatable {
         case "extend":
             guard only(["minutes"]), let m = query["minutes"], let n = minutes(m) else { return nil }
             return .extend(minutes: n)
-        case "hold", "release":
+        case "hold":
+            guard only(["pid", "minutes"]), let p = query["pid"], let pid = pid(p) else { return nil }
+            guard let m = query["minutes"] else { return .hold(pid: pid) }
+            guard let n = minutes(m) else { return nil }
+            return .hold(pid: pid, minutes: n)
+        case "release":
             guard only(["pid"]), let p = query["pid"], let pid = pid(p) else { return nil }
-            return host == "hold" ? .hold(pid: pid) : .release(pid: pid)
+            return .release(pid: pid)
         case "stop", "always", "calendar", "off":
             guard query.isEmpty else { return nil }
             switch host {

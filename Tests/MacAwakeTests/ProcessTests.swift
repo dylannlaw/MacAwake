@@ -81,6 +81,24 @@ final class ProcessHoldsTests: XCTestCase {
         XCTAssertTrue(holds.isEmpty)
     }
 
+    func testTimeLimitAndExtending() {
+        let holds = ProcessHolds()
+        let p = spawn(self)
+        let t0 = Date()
+        XCTAssertTrue(holds.add(pid: p.processIdentifier, lifetime: 60, now: t0))
+        holds.prune(now: t0.addingTimeInterval(50))
+        XCTAssertFalse(holds.isEmpty)
+        XCTAssertTrue(holds.add(pid: p.processIdentifier, lifetime: 60, now: t0.addingTimeInterval(50)))   // extended
+        holds.prune(now: t0.addingTimeInterval(100))
+        XCTAssertFalse(holds.isEmpty)
+        holds.prune(now: t0.addingTimeInterval(111))   // past the limit
+        XCTAssertTrue(holds.isEmpty)
+        // A limit is never longer than a day.
+        XCTAssertTrue(holds.add(pid: p.processIdentifier, lifetime: 10 * ProcessHolds.maxAge, now: t0))
+        holds.prune(now: t0.addingTimeInterval(ProcessHolds.maxAge + 1))
+        XCTAssertTrue(holds.isEmpty)
+    }
+
     func testNamesAreOldestFirst() {
         let holds = ProcessHolds()
         let a = spawn(self), b = spawn(self, "/usr/bin/tail", ["-f", "/dev/null"])
@@ -138,8 +156,7 @@ final class ProcessWatcherTests: XCTestCase {
         // Too soon: the last answer is reused.
         XCTAssertEqual(w.active([yes, sleep, sleepRunning], now: t0.addingTimeInterval(1)), [sleepRunning])
         // Later: yes used CPU, sleep did not.
-        Thread.sleep(forTimeInterval: 0.5)
-        XCTAssertEqual(w.active([yes, sleep, sleepRunning], now: t0.addingTimeInterval(30)), [yes, sleepRunning])
+        XCTAssertEqual(sampleUntilWorking(w, [yes, sleep, sleepRunning], yes, from: t0), [yes, sleepRunning])
         // A long gap starts over.
         XCTAssertEqual(w.active([yes, sleep, sleepRunning], now: t0.addingTimeInterval(1000)), [sleepRunning])
     }
@@ -192,7 +209,21 @@ final class ProcessWatcherTests: XCTestCase {
         let w = ProcessWatcher()
         let t0 = Date()
         _ = w.active([item], now: t0)
-        Thread.sleep(forTimeInterval: 0.5)
-        XCTAssertEqual(w.active([item], now: t0.addingTimeInterval(30)), [item])
+        XCTAssertEqual(sampleUntilWorking(w, [item], item, from: t0), [item])
+    }
+
+    /// Samples until `item` counts as working, for up to 5 tries, and returns the last result. A busy
+    /// process can get little CPU on a loaded CI runner. Each try waits 1 s of real time against a 10 s
+    /// step of the watcher's clock (its shortest sample interval), so a process getting 10 % of a core
+    /// passes, where a fixed 0.5 s wait needed about 60 %.
+    private func sampleUntilWorking(_ w: ProcessWatcher, _ items: [WatchedItem], _ item: WatchedItem,
+                                    from t0: Date) -> [WatchedItem] {
+        var result: [WatchedItem] = []
+        for step in 1...5 {
+            Thread.sleep(forTimeInterval: 1)
+            result = w.active(items, now: t0.addingTimeInterval(Double(step) * 10))
+            if result.contains(item) { break }
+        }
+        return result
     }
 }

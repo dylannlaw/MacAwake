@@ -32,6 +32,10 @@ Pick the apps or tools you want MacAwake to watch, such as an AI coding agent. W
   <img src="../screenshots/apps.png" width="340" alt="The 'Stay awake while apps are working' setting switched on, listing claude with a green dot, codex and xcodebuild, each set to 'While working', with an Add button and 'Keep awake after 5 min'.">
 </p>
 
+## How MacAwake knows an app is working
+
+With **While working**, MacAwake checks about every 30 seconds how much processing power the app uses, together with everything it has started (build steps, tests, scripts). Busy apps use some all the time, and idle ones use almost none. After it stops, MacAwake waits for the **Keep awake after** time before letting your Mac sleep, which covers short pauses. An AI agent that pauses for a very long time can look finished. Give it [MacAwake's skill](ai-agents.md) and it tells MacAwake itself when it starts and stops. The [README](../../README.md#how-macawake-tells-when-an-app-is-working) has more.
+
 ## What you'll see
 
 - A **green dot** next to each watched item that's busy right now.

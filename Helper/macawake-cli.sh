@@ -9,6 +9,7 @@ set -uo pipefail
 
 prog="macawake"
 max_minutes=1440
+default_hold=60
 
 usage() {
     cat <<EOF
@@ -19,6 +20,10 @@ Usage:
   $prog stop                      Stop the timer (then Off)
   $prog always | calendar | off   Switch mode
   $prog run [--] <command> [args] Run a command and keep awake until it exits, whatever the mode
+  $prog hold [minutes]            Keep awake while the program that ran this (a terminal, an AI agent)
+                                     is open, for at most <minutes> (default $default_hold, max $max_minutes),
+                                     whatever the mode. Run it again to extend.
+  $prog release                   End that hold
   $prog status                    Show the current mode and timer
   $prog help
 EOF
@@ -32,6 +37,24 @@ check_minutes() {
     local n=$((10#$1))
     (( n >= 1 && n <= max_minutes )) || return 1
     echo "$n"
+}
+
+# The program that ran this command: the nearest ancestor that isn't a shell. An agent's terminal
+# commands run through a shell, so this is the agent itself. Prints its PID, or fails.
+owner_pid() {
+    local pid=$PPID comm i
+    for i in 1 2 3 4 5 6; do
+        [[ "$pid" =~ ^[0-9]{1,7}$ && "$pid" -gt 1 ]] || return 1
+        comm=$(ps -o comm= -p "$pid" 2>/dev/null) || return 1
+        comm=${comm##*/}
+        comm=${comm#-}
+        case "$comm" in
+            sh|bash|zsh|dash|fish|env|login|sudo|nohup) pid=$(ps -o ppid= -p "$pid" 2>/dev/null | tr -d ' ') ;;
+            "") return 1 ;;
+            *) echo "$pid"; return 0 ;;
+        esac
+    done
+    return 1
 }
 
 send() {
@@ -73,6 +96,24 @@ case "$cmd" in
         fi
         exec "$@"
         ;;
+    hold|release)
+        if [[ "$cmd" == hold ]]; then
+            [[ $# -le 1 ]] || die "hold takes at most one argument: minutes (1–$max_minutes)"
+            n=$default_hold
+            if [[ $# -eq 1 ]]; then n=$(check_minutes "$1") || die "minutes must be a whole number from 1 to $max_minutes"; fi
+        else
+            [[ $# -eq 0 ]] || die "release takes no arguments"
+        fi
+        pid=$(owner_pid) || die "couldn't find the program that ran this command"
+        name=$(ps -o comm= -p "$pid" 2>/dev/null); name=${name##*/}
+        if [[ "$cmd" == hold ]]; then
+            send "hold?pid=$pid&minutes=$n"
+            echo "MacAwake: keeping the Mac awake for up to $n min while $name (pid $pid) is open. Run '$prog release' when done."
+        else
+            send "release?pid=$pid"
+            echo "MacAwake: released the hold for $name (pid $pid). Normal sleep applies again."
+        fi
+        ;;
     status)
         [[ $# -eq 0 ]] || die "status takes no arguments"
         mode=$(defaults read local.macawake.app mode 2>/dev/null || echo auto)
@@ -91,7 +132,7 @@ case "$cmd" in
             *) echo "Mode: $mode" ;;
         esac
         pgrep -xq MacAwake || echo "MacAwake isn't running."
-        echo "(Commands started with '$prog run' aren't shown here; see the panel.)"
+        echo "(Holds from '$prog run' and '$prog hold' aren't shown here; see the panel.)"
         ;;
     help|-h|--help)
         usage

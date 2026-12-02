@@ -356,6 +356,19 @@ final class AwakeControllerTests: XCTestCase {
         XCTAssertFalse(c.heldAwake)
     }
 
+    func testHoldWithMinutes() {
+        let c = makeRig(self).controller
+        c.mode = .off
+        let p = spawn(self)
+        c.perform(.hold(pid: p.processIdentifier, minutes: 30))
+        XCTAssertTrue(c.heldAwake)
+        XCTAssertEqual(c.mode, .off)   // the mode is never changed
+        c.perform(.hold(pid: p.processIdentifier, minutes: 60))   // extending is the same hold
+        XCTAssertEqual(c.heldNames, ["sleep"])
+        c.perform(.release(pid: p.processIdentifier))
+        XCTAssertFalse(c.isAwake)
+    }
+
     func testHoldDoesNotShowWhenModeAlreadyAwake() {
         let c = makeRig(self).controller
         c.mode = .alwaysOn

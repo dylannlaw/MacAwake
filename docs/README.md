@@ -10,6 +10,7 @@ Design notes and change history. Read these before you change the project (see [
 
 ## Change notes (newest first)
 
+- [2026-12-02 · An agent skill: AI agents keep the Mac awake themselves](changes/2026-12-02-agent-skill.md): a `SKILL.md` for Claude Code, Codex and other agents, installed with `npx skills add`; `macawake hold [minutes]` / `release` (per-process holds with a time limit).
 - [2026-12-02 · Cancel old pull request builds](changes/2026-12-02-cancel-old-pr-builds.md): a new commit on a pull request cancels that PR's older Build & Release run; pushes to `main` never cancel, so releases always finish.
 - [2026-11-24 · Codecov coverage badge](changes/2026-11-24-coverage-badge.md): `main` coverage is uploaded to Codecov from the Tests workflow and shown as a README badge.
 - [2026-11-24 · Unit tests and code-only releases](changes/2026-11-24-unit-tests.md): an XCTest suite with a 95% coverage gate, test hooks so tests never touch the real Mac, and releases only when shipped code changes.
