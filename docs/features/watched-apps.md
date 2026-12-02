@@ -41,8 +41,6 @@ Pick the apps or tools you want MacAwake to watch, such as an AI coding agent. W
 
 ## Good to know
 
-- **Claude Code and Codex are tracked exactly, with nothing to set up.** MacAwake checks the session logs they keep on your Mac, so it knows when a task is still going, even while the agent waits a long time for a reply or for a slow test run. As soon as the agent finishes, the usual few minutes start. Nothing from those logs leaves your Mac.
-
 - Watched apps only count in **Calendar** mode. In Always and Timer your Mac is awake anyway, and **Off** always means off.
 - They only work while the Mac is awake. A sleeping Mac can't run your apps, so they can't wake it up.
 - Only your own apps and tools are watched, not other people's on the same Mac.

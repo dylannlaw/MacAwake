@@ -102,7 +102,17 @@ final class ProcessHoldsTests: XCTestCase {
 }
 
 final class ProcessWatcherTests: XCTestCase {
-    private func copy(of exe: String, as name: String) -> String { copyProgram(self, exe, as: name) }
+    private func copy(of exe: String, as name: String) -> String {
+        let dest = makeTempDir(self).appendingPathComponent(name).path
+        try! FileManager.default.copyItem(atPath: exe, toPath: dest)
+        // A copied system program is killed by macOS until it carries its own signature.
+        let sign = Process()
+        sign.executableURL = URL(fileURLWithPath: "/usr/bin/codesign")
+        sign.arguments = ["--force", "-s", "-", dest]
+        sign.standardError = FileHandle.nullDevice
+        try! sign.run(); sign.waitUntilExit()
+        return dest
+    }
 
     func testOpenAppByRule() throws {
         let running = NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier)
@@ -145,29 +155,6 @@ final class ProcessWatcherTests: XCTestCase {
         // Only open-rule apps: no scan state is kept.
         let open = WatchedItem(kind: .app, id: id, name: "App", rule: .running)
         XCTAssertEqual(w.active([open], now: t0.addingTimeInterval(60)), [open])
-    }
-
-    func testAgentTranscriptCountsAsWorking() throws {
-        _ = spawn(self, copy(of: "/bin/sleep", as: "claude"))   // running, using no CPU
-        let home = makeTempDir(self)
-        let w = ProcessWatcher()
-        w.sessions = AgentSessions(home: home)
-        let claude = WatchedItem.command("claude"), codex = WatchedItem.command("codex")
-        Thread.sleep(forTimeInterval: 0.3)
-        let t0 = Date()
-        XCTAssertEqual(w.active([claude, codex], now: t0), [])            // no transcript: idle
-        // The prompt was sent and the model is thinking: working, with no CPU and no baseline needed.
-        writeTranscript(home, ".claude/projects/p/s.jsonl", #"{"type":"user","message":{"content":"go"}}"#)
-        // codex has an open turn on disk but isn't running: it doesn't count.
-        let f = DateFormatter()
-        f.calendar = Calendar(identifier: .gregorian); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy/MM/dd"
-        writeTranscript(home, ".codex/sessions/\(f.string(from: t0))/rollout-1.jsonl",
-                        #"{"type":"event_msg","payload":{"type":"task_started"}}"#)
-        XCTAssertEqual(w.active([claude, codex], now: t0.addingTimeInterval(30)), [claude])
-        // The answer arrived: idle again.
-        writeTranscript(home, ".claude/projects/p/s.jsonl",
-                        #"{"type":"assistant","message":{"stop_reason":"end_turn","content":[{"type":"text","text":"done"}]}}"#)
-        XCTAssertEqual(w.active([claude, codex], now: t0.addingTimeInterval(60)), [])
     }
 
     func testScriptsRunByInterpreters() throws {

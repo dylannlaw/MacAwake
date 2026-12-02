@@ -33,13 +33,10 @@ struct WatchedItem: Codable, Hashable, Identifiable {
 ///
 /// Only the current user's processes are looked at. "Working" means the matched process plus all its
 /// descendants (and children they've already reaped) used at least `busyThreshold` of one CPU core since
-/// the previous sample. For `claude` and `codex` it also means a session transcript shows a turn under way
-/// (see `AgentSessions`), which covers waits on the model that use no CPU.
+/// the previous sample.
 final class ProcessWatcher {
     /// Fraction of one core that counts as working (1 %).
     var busyThreshold = 0.01
-    /// Reads Claude Code and Codex transcripts.
-    var sessions = AgentSessions()
     /// Samples closer together than this reuse the last result; tiny intervals give noisy CPU figures.
     private let minSampleInterval: TimeInterval = 10
     /// A longer gap (sleep, a stalled run loop) means the old samples aren't comparable; start over.
@@ -81,8 +78,6 @@ final class ProcessWatcher {
         let interval = lastSample.map { now.timeIntervalSince($0) }
         let baseline = interval.map { $0 <= maxSampleGap } ?? false
         var scanned: Set<WatchedItem> = []
-        // Read only when a watched agent is running, and at most once per scan.
-        var openTurns: Set<String>?
 
         for item in items {
             let roots: [pid_t]
@@ -92,15 +87,6 @@ final class ProcessWatcher {
             }
             guard !roots.isEmpty else { continue }
             if item.rule == .running { scanned.insert(item); continue }
-            if item.kind == .command, AgentSessions.agents.contains(item.id) {
-                if openTurns == nil {
-                    let running = AgentSessions.agents.filter { id in
-                        items.contains { $0.kind == .command && $0.id == id } && table.procs.values.contains { $0.names.contains(id) }
-                    }
-                    openTurns = sessions.openTurns(for: running, now: now)
-                }
-                if openTurns?.contains(item.id) == true { scanned.insert(item); continue }
-            }
             guard baseline, let dt = interval, dt > 0 else { continue }
 
             // CPU used since the last sample by the roots and everything below them.

@@ -460,23 +460,6 @@ final class AwakeControllerTests: XCTestCase {
         XCTAssertEqual(r.controller.activeWatched, [])
     }
 
-    func testAgentWaitingOnTheModelKeepsAwake() {
-        let r = makeRig(self)
-        _ = spawn(self, copyProgram(self, "/bin/sleep", as: "claude"))
-        r.controller.watchAppsEnabled = true
-        r.controller.watchGraceMinutes = 0
-        XCTAssertFalse(r.controller.isAwake)
-        // A prompt is waiting on the model, in the rig's own home folder (never the real transcripts).
-        writeTranscript(r.dir.appendingPathComponent("home"), ".claude/projects/p/s.jsonl",
-                        #"{"type":"user","message":{"content":"go"}}"#)
-        r.controller.watchedItems = [.command("claude")]
-        XCTAssertTrue(r.controller.isAwake)
-        XCTAssertEqual(r.controller.statusLine, "Awake — claude is working")
-        // Off still means off.
-        r.controller.mode = .off
-        XCTAssertFalse(r.controller.isAwake)
-    }
-
     func testFinishedLineWithSeveralItems() {
         let r = makeRig(self)
         _ = spawn(self, "/usr/bin/yes", [])

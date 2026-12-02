@@ -271,8 +271,6 @@ final class AwakeController: ObservableObject {
         var device: DeviceKind?
         /// Answer to the calendar permission request, instead of asking.
         var requestAccess: (() async throws -> Bool)?
-        /// Home folder whose `.claude` and `.codex` transcripts are read, instead of the real one.
-        var agentHome: URL?
         /// Run as the screenshot demo in this state (`calendar`, `always`, `timer`, `off`, `apps`, `run`, `lid`, `battery`).
         var demo: String?
     }
@@ -320,8 +318,6 @@ final class AwakeController: ObservableObject {
         // A lid status preview shows the lid setting on desktops too. The demo counts as a MacBook (`DeviceKind`).
         showsLidSetting = device.isLaptop || Self.previewLidStatus != nil
         helpersNeedUpdate = waker.helperNeedsUpdate || lid.helperNeedsUpdate
-
-        if let home = hooks?.agentHome { watcher.sessions.home = home }
 
         // A demo runs beside the real app: no timers, power assertions or wake requests.
         if isDemo { startDemo(); return }
