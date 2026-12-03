@@ -30,8 +30,9 @@ The same command, and MacAwake links in Shortcuts, can also start a timer, add t
 
 ## Good to know
 
-- It works in every mode, including **Off**.
+- It works in every mode, including **Off**, and doesn't change the mode.
 - If several jobs are running, your Mac stays awake until the last one finishes.
+- **Your latest choice wins.** If you click a mode or a timer button while a job is running, MacAwake follows that and stops keeping the Mac awake for the job. The job itself keeps running.
 - If MacAwake isn't open, the command opens it. If that doesn't work, the job still keeps your Mac awake using macOS's own tool.
 - If you quit MacAwake while a job is running, MacAwake stops keeping the Mac awake for it.
 - To watch an app or agent every time it works, without starting it in a special way, see [Stay awake while apps are working](watched-apps.md).

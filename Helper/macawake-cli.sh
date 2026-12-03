@@ -14,16 +14,16 @@ default_hold=60
 usage() {
     cat <<EOF
 Usage:
-  $prog start <minutes>           Keep awake for 1–$max_minutes minutes, then Off
+  $prog start <minutes>           Timer for 1–$max_minutes minutes, then Off
   $prog start --until HH:MM       Keep awake until a time (24-hour; a time already passed means tomorrow)
   $prog extend <minutes>          Add time to the running timer (starts one if none is running)
   $prog stop                      Stop the timer (then Off)
   $prog always | calendar | off   Switch mode
   $prog run [--] <command> [args] Run a command and keep awake until it exits, whatever the mode
-  $prog hold [minutes]            Keep awake while the program that ran this (a terminal, an AI agent)
-                                     is open, for at most <minutes> (default $default_hold, max $max_minutes),
-                                     whatever the mode. Run it again to extend.
-  $prog release                   End that hold
+  $prog hold [minutes]            Timer while the program that ran this (a terminal, an AI agent)
+                                     is open, for at most <minutes> (default $default_hold, max $max_minutes).
+                                     Replaces the current mode. Run it again to extend.
+  $prog release                   End that hold: back to calendar if that was on, otherwise off
   $prog status                    Show the current mode and timer
   $prog help
 EOF
@@ -108,10 +108,10 @@ case "$cmd" in
         name=$(ps -o comm= -p "$pid" 2>/dev/null); name=${name##*/}
         if [[ "$cmd" == hold ]]; then
             send "hold?pid=$pid&minutes=$n"
-            echo "MacAwake: keeping the Mac awake for up to $n min while $name (pid $pid) is open. Run '$prog release' when done."
+            echo "MacAwake: timer set, keeping the Mac awake for up to $n min while $name (pid $pid) is open. Run '$prog release' when done."
         else
             send "release?pid=$pid"
-            echo "MacAwake: released the hold for $name (pid $pid). Normal sleep applies again."
+            echo "MacAwake: released the hold for $name (pid $pid)."
         fi
         ;;
     status)
@@ -121,18 +121,26 @@ case "$cmd" in
             auto) echo "Mode: calendar" ;;
             alwaysOn) echo "Mode: always" ;;
             timed)
+                # Set only while the timer belongs to a `hold`: what MacAwake goes back to afterwards.
+                back=$(defaults read local.macawake.app holdReturnMode 2>/dev/null || true)
+                what="timer"
+                then=""
+                if [[ -n "$back" ]]; then
+                    what="timer for a hold"
+                    if [[ "$back" == auto ]]; then then=", then calendar"; else then=", then off"; fi
+                fi
                 until=$(defaults read local.macawake.app timedUntil 2>/dev/null || echo 0)
                 until=${until%%.*}
                 if [[ "$until" =~ ^[0-9]+$ && "$until" -gt 0 ]]; then
-                    echo "Mode: timer, until $(date -r "$until" '+%H:%M')"
+                    echo "Mode: $what, until $(date -r "$until" '+%H:%M')$then"
                 else
-                    echo "Mode: timer"
+                    echo "Mode: $what$then"
                 fi
                 ;;
             *) echo "Mode: $mode" ;;
         esac
         pgrep -xq MacAwake || echo "MacAwake isn't running."
-        echo "(Holds from '$prog run' and '$prog hold' aren't shown here; see the panel.)"
+        echo "(Holds from '$prog run' aren't shown here; see the panel.)"
         ;;
     help|-h|--help)
         usage

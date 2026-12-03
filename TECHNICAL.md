@@ -38,7 +38,7 @@ How MacAwake works under the hood, plus how to build, release and troubleshoot i
   - You can choose to skip events marked Free.
   - If events overlap, the Mac stays awake until the last one ends.
 - **Watched apps and commands** (Calendar mode, opt-in): see [below](#watched-apps-and-commands).
-- **Timer:** the end time and start time are saved, so a running timer survives a relaunch. When it runs out (also checked on wake and relaunch) or is stopped, the mode switches to Off. While a timer runs, no event wake is scheduled.
+- **Timer:** the end time and start time are saved, so a running timer survives a relaunch. When it runs out (also checked on wake and relaunch) or is stopped, the mode switches to Off. While a timer runs, no event wake is scheduled. The exception is a `macawake hold` timer: see [URLs](#urls).
 - **Battery safeguards:** after the mode decides, `refresh()` asks the battery rules, which can veto keeping awake in every mode. The mode itself doesn't change; the panel shows "Paused: …".
   - Power state comes from `PowerSource` (`IOPSCopyPowerSourcesInfo`; internal battery, else UPS). `IOPSNotificationCreateRunLoopSource` (plug/unplug, each % change) and `NSProcessInfoPowerStateDidChange` (Low Power Mode) trigger `refresh()`.
   - Rules apply only on battery or UPS power. In order: charge below **Stop below** → `batteryLow`; **Only when plugged in** → `onBattery`; **Pause in Low Power Mode** and Low Power Mode on → `lowPowerMode`.
@@ -67,7 +67,7 @@ Banners through `UNUserNotificationCenter`, decided in `AwakeController.updateNo
 |---|---|---|---|
 | Event (`event.<key>`) | Calendar mode, and the event's keep-awake window (start − **Wake before**, end + **Stay awake after**) starts within `noticeLead` (5 min) or is already on. Title "In N min: …" (to the event's own start) or "Now: …"; body: time range or "All day", calendar, location, and "stay awake until" the window end, or "paused (reason)" if a battery safeguard is blocking. | Event occurrence (`eventIdentifier`, title, start) | `notifyEvents` |
 | Timer ending (`timer`) | Timed mode, `0 < timedUntil − now ≤ 5 min`, and the timer is longer than 5 min. Buttons **Add 30 Minutes** / **Add 1 Hour** call `handleNoticeAction`, i.e. `extendTimed` (or start a new timer if it already ended). | `timedUntil` value | `notifyTimer` |
-| Timer finished (`timer`) | `refresh()` switches an expired timer to Off, within 120 s of its end (not after sleeping through it, not on **Stop**). Replaces the warning. | Expiry | `notifyTimer` |
+| Timer finished (`timer`) | `refresh()` ends an expired timer, within 120 s of its end (not after sleeping through it, not on **Stop**). Replaces the warning. A hold's timer that returns to Calendar words it accordingly; one ended by `release` or process exit doesn't notify. | Expiry | `notifyTimer` |
 | Battery low (`battery`) | On battery/UPS, the mode wants the Mac awake, no safeguard blocks yet, **Stop below** > 0 and charge ≤ limit + `batteryWarnMargin` (5). | Spell on battery (reset when on power) | `notifyBattery` |
 | Paused (`battery`) | `pauseReason` changes to a different kind (`batteryLow` / `onBattery` / `lowPowerMode`; the percentage doesn't count). | Change of reason | `notifyBattery` |
 | Lid-closed paused (`lid`) | `lidStatus` changes to `pausedHot` or `pausedBattery`. | Change | `notifyBattery` |
@@ -78,7 +78,7 @@ Banners through `UNUserNotificationCenter`, decided in `AwakeController.updateNo
 - "Already posted" is kept in memory (`noticesSent`, `lastPause`, `lastLidStatus`, `wasInGrace`, `batteryWarned`). After a relaunch an ongoing event, or a pause that's still on, is announced again.
 - Permission is requested once at launch (`requestAuthorization([.alert])`); no sound. The delegate's `willPresent` shows banners even while the panel is open. Denied permission is only logged.
 - **Who posts:** only the installed app. `SystemNotifier` is created when there are no test hooks and the app isn't a `--preview-panel` copy; demos never post. Tests receive notices through `TestHooks.notify`. `UNUserNotificationCenter` crashes outside a real app bundle, which is why `SystemNotifier.swift` is a thin wrapper and is left out of the coverage figure. The wording lives in `Notices.swift`, which is covered.
-- Not notified, on purpose: Always mode starting or stopping (you did it), an update being available (the panel card covers it), a `macawake run` hold ending (the command's own exit is the signal), and the event's end.
+- Not notified, on purpose: Always mode starting or stopping (you did it), an update being available (the panel card covers it), a `macawake run` hold ending or a `macawake release` (the exit or release is the signal), and the event's end.
 
 ## Wake from sleep: the helper
 
@@ -170,11 +170,19 @@ MacAwake registers the `macawake://` scheme. Opening a URL (`open -g`, Shortcuts
 | `macawake://extend?minutes=N` | Adds `N` minutes to the running timer, or starts one. Capped at 24 h from now. |
 | `macawake://stop` | Ends a running timer (then Off). Does nothing in other modes. |
 | `macawake://always` · `calendar` · `off` | Switches mode |
-| `macawake://hold?pid=P` | Stays awake while process `P` runs (used by `macawake run`), for at most 24 h |
-| `macawake://hold?pid=P&minutes=N` | The same, for at most `N` minutes (1–1440). Sending it again for the same `P` restarts the limit (used by `macawake hold`). |
+| `macawake://hold?pid=P` | Stays awake while process `P` runs (used by `macawake run`), for at most 24 h. The mode doesn't change. |
+| `macawake://hold?pid=P&minutes=N` | Switches to a timer that ends when `P` exits or after at most `N` minutes (1–1440). Sending it again for the same `P` restarts the limit (used by `macawake hold`). |
 | `macawake://release?pid=P` | Ends that hold early |
 
-**Mode commands do exactly what the panel's controls do.** `start` replaces Always or Calendar with a timer, as clicking Timer would. **Holds never change the mode.** While any hold is alive the Mac stays awake whatever the mode (and without the user-activity call, so the display isn't forced on). When the last one ends, the mode decides again.
+**Mode commands do exactly what the panel's controls do.** `start` replaces Always or Calendar with a timer, as clicking Timer would.
+
+**The latest change wins.**
+- A hold **without** `minutes` (`macawake run`) is additive: the mode stays, and while the process is alive the Mac stays awake whatever the mode (without the user-activity call, so the display isn't forced on).
+- A hold **with** `minutes` replaces the mode with Timer. `holdReturnMode` remembers where to go when it ends: Calendar if that was on, otherwise Off (from Always, Off or a manual timer). The timer's end follows the latest limit among the timed holds, so several agents are all covered, and a shorter re-`hold` shortens it.
+- Any later mode change from the panel, a notification button or a command (`start`, `extend`, `stop`, `always`, `calendar`, `off`) drops **every** hold, including `run` holds. `stop` outside Timer mode changes nothing, so holds stay. A later `release` for a dropped hold does nothing.
+- MacAwake's own transitions (a timer running out, a hold ending, a hold starting) keep the holds.
+- While a hold's timer will return to Calendar, event wakes and check-ins stay scheduled.
+- `holdReturnMode` is saved only so that a relaunch, which loses the holds, goes straight to that mode instead of restoring the timer.
 
 **Validation:** URLs come from anywhere, including web pages (browsers ask first), so they're treated as untrusted. A command is ignored, and logged as `MacAwake: ignored URL`, unless:
 - the scheme is `macawake`, the host is a known command, and there's no path, fragment, port or user
@@ -183,7 +191,7 @@ MacAwake registers the `macawake://` scheme. Opening a URL (`open -g`, Shortcuts
 - `until` is exactly `HH:MM`
 - `pid` is 1–7 digits and at least 2
 
-Holds are also refused for a process that doesn't exist or belongs to another user, and when 16 holds are already active. Each hold records the process's start time, so a reused PID doesn't count, and expires after 24 h. Holds live only in memory: they're gone if MacAwake quits.
+Holds are also refused for a process that doesn't exist or belongs to another user, and when 16 holds are already active. Each hold records the process's start time, so a reused PID doesn't count, and expires after 24 h. Holds live only in memory: they're gone if MacAwake quits (a hold's timer ends with it).
 
 Code: `URLCommand.swift` (parser and `AppDelegate.application(_:open:)`), `ProcessHolds.swift`, and `AwakeController.perform(_:)`. URLs arrive through the app delegate because SwiftUI replaces a hand-installed Apple-event URL handler, and a `MenuBarExtra`-only app has no view for `onOpenURL`.
 
@@ -202,9 +210,9 @@ sudo ln -sf /Applications/MacAwake.app/Contents/Resources/macawake /usr/local/bi
 | `macawake stop` | Ends the timer |
 | `macawake always` / `calendar` / `off` | Switches mode |
 | `macawake run [--] <command> [args…]` | Runs the command and keeps the Mac awake until it exits |
-| `macawake hold [minutes]` | Keeps the Mac awake while the program that ran it is open, for at most `minutes` (default 60). Run again to extend. |
-| `macawake release` | Ends that hold |
-| `macawake status` | Prints the mode and timer end (from `defaults`). Holds aren't shown. |
+| `macawake hold [minutes]` | Timer while the program that ran it is open, for at most `minutes` (default 60). Replaces the mode. Run again to extend. |
+| `macawake release` | Ends that hold: back to Calendar if that was on, otherwise Off |
+| `macawake status` | Prints the mode and timer end (from `defaults`). A hold's timer prints as `Mode: timer for a hold, until HH:MM, then calendar` (or `then off`); `run` holds aren't shown. |
 
 Arguments are checked before anything is sent (exit code 2 on bad input), and the app checks them again.
 
@@ -216,7 +224,7 @@ Arguments are checked before anything is sent (exit code 2 on bad input), and th
 
 For users: [Let your AI agent keep the Mac awake](docs/features/ai-agents.md).
 
-`skills/macawake/SKILL.md` is an [Agent Skill](https://code.claude.com/docs/en/skills) that teaches an agent to keep the Mac awake for its own work. It says to use `macawake run -- …` for a single long command, `macawake hold [minutes]` at the start of a long multi-step task and `macawake release` when done (even on failure), never to change the user's mode unless asked, and to carry on if MacAwake isn't installed. It finds the command on the `PATH` or inside the app, so it doesn't need the `PATH` link.
+`skills/macawake/SKILL.md` is an [Agent Skill](https://code.claude.com/docs/en/skills) that teaches an agent to keep the Mac awake for its own work. It says to use `macawake run -- …` for a single long command, `macawake hold [minutes]` at the start of a long multi-step task and `macawake release` when done (even on failure), that `hold` shows as a timer and replaces the mode, not to extend a hold the user has since overridden, not to pick modes unless asked, and to carry on if MacAwake isn't installed. It finds the command on the `PATH` or inside the app, so it doesn't need the `PATH` link.
 
 Install it with the [`skills`](https://github.com/vercel-labs/skills) CLI, the usual way to install agent skills (needs Node.js). It finds `skills/macawake/SKILL.md` in this repo and puts it in the right folder for each agent (`~/.claude/skills/` for Claude Code, `~/.agents/skills/` for Codex and several others):
 
@@ -431,13 +439,13 @@ cat /var/db/local.macawake.lidawake /var/log/macawake-lid.log
 build/MacAwake.app/Contents/MacOS/MacAwake --preview-panel --demo calendar --snapshot /tmp/panel.png
 ```
 
-`--demo` (only with `--preview-panel`) fills the panel with made-up events and two sample calendars. It keeps its settings in a separate `local.macawake.demo` domain, reset on each launch, and holds no power assertions and writes no wake requests, so it's safe to run beside the installed app. Pick the state with `--demo calendar|always|timer|off` (a timer shows 1h25m left of 2h), or one of the single-feature states: `apps` (watched `claude`, `codex` and `xcodebuild`, with `claude` busy and no current event), `run` (mode Off with a `macawake run` hold for `claude`), `lid` (lid-closed keep-awake on, shown as active) or `battery` (on battery at 8%, so paused). The demo fakes the power source (on power at 100% unless `battery`), the busy watched items and the holds; the safeguard rule itself is the real one. Open Settings with `-panel.showSettings YES`. The screenshots in `docs/screenshots/`, used by the README and the feature pages in `docs/features/`, are all made this way. Retake them in one go after `./build.sh`:
+`--demo` (only with `--preview-panel`) fills the panel with made-up events and two sample calendars. It keeps its settings in a separate `local.macawake.demo` domain, reset on each launch, and holds no power assertions and writes no wake requests, so it's safe to run beside the installed app. Pick the state with `--demo calendar|always|timer|off` (a timer shows 1h25m left of 2h), or one of the single-feature states: `apps` (watched `claude`, `codex` and `xcodebuild`, with `claude` busy and no current event), `run` (mode Off with a `macawake run` hold for `claude`), `hold` (a `macawake hold` timer for `claude` that returns to Calendar), `lid` (lid-closed keep-awake on, shown as active) or `battery` (on battery at 8%, so paused). The demo fakes the power source (on power at 100% unless `battery`), the busy watched items and the holds; the safeguard rule itself is the real one. Open Settings with `-panel.showSettings YES`. The screenshots in `docs/screenshots/`, used by the README and the feature pages in `docs/features/`, are all made this way. Retake them in one go after `./build.sh`:
 
 ```bash
 ./scripts/screenshots.sh
 ```
 
-It takes `calendar.png`, `timer.png`, `always.png`, `off.png`, `settings.png` (Calendar mode with Settings open), `run.png` and `battery.png`, quitting each preview after it saves the PNG. It crops `wake-header.png`, `wake.png` and `battery-settings.png` from `settings.png` with `sips`, and `apps-header.png`, `apps.png`, `lid.png` and `lid-setting.png` from full `apps` and `lid` shots that it then deletes. If the Settings layout moves, adjust the crop offsets at the end of the script. Without `--demo`, the preview is a second copy of the app using your real settings, and it writes the same wake request file as the installed app.
+It takes `calendar.png`, `timer.png`, `always.png`, `off.png`, `settings.png` (Calendar mode with Settings open), `run.png`, `hold.png` and `battery.png`, quitting each preview after it saves the PNG. It crops `wake-header.png`, `wake.png` and `battery-settings.png` from `settings.png` with `sips`, and `apps-header.png`, `apps.png`, `lid.png` and `lid-setting.png` from full `apps` and `lid` shots that it then deletes. If the Settings layout moves, adjust the crop offsets at the end of the script. Without `--demo`, the preview is a second copy of the app using your real settings, and it writes the same wake request file as the installed app.
 
 ## Troubleshooting
 
@@ -500,7 +508,7 @@ MACAWAKE_FAKE_DEVICE=desktop MACAWAKE_FAKE_POWER=ac:100 build/MacAwake.app/Conte
 | `Helper/wake-helper.sh` | The root helper that schedules wakes with `pmset` |
 | `Helper/lid-helper.sh` | The root helper that switches `pmset disablesleep` while a lease is valid |
 | `Sources/MacAwake/URLCommand.swift` | `macawake://` parsing and validation; the app delegate that receives URLs |
-| `Sources/MacAwake/ProcessHolds.swift` | Keep-awake holds for `macawake run` |
+| `Sources/MacAwake/ProcessHolds.swift` | Keep-awake holds for `macawake run` and `macawake hold` |
 | `Helper/macawake-cli.sh` | The `macawake` command (copied into the app as `Resources/macawake`) |
 | `skills/macawake/SKILL.md` | The agent skill, installed with `npx skills add` |
 | `Resources/AppIcon.icns`, `Branding/` | App icon and the script that draws it |

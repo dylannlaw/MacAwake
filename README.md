@@ -57,7 +57,7 @@ Click a feature to read how it works and when to use it.
     <td width="50%" valign="top">
       <h3>🧠 <a href="docs/features/ai-agents.md">Let your AI agent keep the Mac awake</a></h3>
       Claude Code, Codex and other coding agents keep your Mac awake while they work on a long task, and let it sleep as soon as they're done. Set it up once, or just ask your agent.<br><br>
-      <a href="docs/features/ai-agents.md"><img src="docs/screenshots/run.png" width="260" alt="'Awake for a command: while claude runs, then as before', with the mode still set to Off: an AI agent asked MacAwake to keep the Mac awake"></a>
+      <a href="docs/features/ai-agents.md"><img src="docs/screenshots/hold.png" width="260" alt="'Awake on a timer: while claude runs, then Calendar', with a countdown: an AI agent asked MacAwake to keep the Mac awake"></a>
     </td>
     <td width="50%" valign="top">
       <h3>📅 <a href="docs/features/calendar.md">Follow your calendar</a></h3>
@@ -179,7 +179,7 @@ AI coding agents such as Claude Code and Codex can keep your Mac awake by themse
 2. Add MacAwake's skill to your agent: open Terminal and paste the one line shown in [How to set it up](docs/features/ai-agents.md#how-to-set-it-up). It works for Claude Code, Codex and most other coding agents.
 3. Start a new session of your agent.
 
-From then on, your agent keeps your Mac awake when it starts a long task, such as a big refactor or a long test run, and lets it sleep when it's finished. You can also ask it yourself, for example *"keep my Mac awake while you run the tests"* or *"turn MacAwake off"*. Each request has a time limit and ends when the agent's session closes, so it can't stay on by accident. More in [Let your AI agent keep the Mac awake](docs/features/ai-agents.md).
+From then on, your agent keeps your Mac awake when it starts a long task, such as a big refactor or a long test run, and lets it sleep when it's finished. The panel shows this as a timer, whatever mode you were in. When it ends, MacAwake goes back to Calendar if that's what you had on, and otherwise turns Off. Whatever you or the agent choose last wins. You can also ask it yourself, for example *"keep my Mac awake while you run the tests"* or *"turn MacAwake off"*. Each request has a time limit and ends when the agent's session closes, so it can't stay on by accident. More in [Let your AI agent keep the Mac awake](docs/features/ai-agents.md).
 
 ## How MacAwake tells when an app is working
 

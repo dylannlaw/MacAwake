@@ -1,5 +1,7 @@
 # An agent skill: AI agents keep the Mac awake themselves
 
+> Superseded in part by [The latest change wins](2026-12-03-latest-change-wins.md): it replaces the decision that holds never change the mode: `hold` now shows as a timer and replaces it.
+
 ## Summary
 
 MacAwake ships a `SKILL.md` that teaches AI agents (Claude Code, Codex and others that read Agent Skills) to keep the Mac awake for their own long tasks and let it sleep when done. Two new commands back it: `macawake hold [minutes]`, which keeps the Mac awake while the calling program is open with a time limit, and `macawake release`. The skill installs the standard way, with `npx skills add dylannlaw/MacAwake`.

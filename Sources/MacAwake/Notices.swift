@@ -41,6 +41,10 @@ enum Notices {
     static let timerFinished = Notice(id: "timer", title: "Timer finished",
                                       body: "MacAwake is off. Your Mac sleeps normally again.")
 
+    /// An agent's hold reached its limit and Calendar mode, on before it, is back.
+    static let timerFinishedToCalendar = Notice(id: "timer", title: "Timer finished",
+                                                body: "MacAwake is following your calendar again.")
+
     /// A little above the "Stop below" limit, while MacAwake is keeping the Mac awake on battery or UPS.
     static func batteryLow(percent: Int, stopBelow: Int, ups: Bool) -> Notice {
         Notice(id: "battery", title: "\(ups ? "UPS" : "Battery") at \(percent)%",
