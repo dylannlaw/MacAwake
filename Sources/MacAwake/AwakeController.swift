@@ -181,6 +181,21 @@ final class AwakeController: ObservableObject {
     @Published var checkForUpdates: Bool {
         didSet { defaults.set(checkForUpdates, forKey: "checkForUpdates"); refresh() }
     }
+    /// Notifications, by kind. See `updateNotices` and docs/features/notifications.md.
+    @Published var notifyEvents: Bool {
+        didSet { defaults.set(notifyEvents, forKey: "notifyEvents"); refresh() }
+    }
+    @Published var notifyTimer: Bool {
+        didSet { defaults.set(notifyTimer, forKey: "notifyTimer"); refresh() }
+    }
+    /// Battery, UPS and lid-closed warnings.
+    @Published var notifyBattery: Bool {
+        didSet { defaults.set(notifyBattery, forKey: "notifyBattery"); refresh() }
+    }
+    /// A watched app or command finished. Off by default: agents can stop and start often.
+    @Published var notifyApps: Bool {
+        didSet { defaults.set(notifyApps, forKey: "notifyApps"); refresh() }
+    }
 
     // MARK: - Internals
 
@@ -227,6 +242,17 @@ final class AwakeController: ObservableObject {
     /// `--preview-panel` copies (demo or not) never check for or install updates.
     private static let isPreview = CommandLine.arguments.contains("--preview-panel")
     private var demoWorking: [WatchedItem] = []
+    /// Shows a notice: Notification Center in the installed app, the test hook under test, nothing in previews.
+    private var notify: (Notice) -> Void = { _ in }
+    private var systemNotifier: SystemNotifier?
+    /// Notices already posted for events and timers, so each is posted once (in memory only).
+    private var noticesSent: Set<String> = []
+    /// What the last refresh saw, so a notice is posted when it changes rather than on every refresh.
+    private var lastPause: PauseReason?
+    private var lastLidStatus: LidStatus = .off
+    private var wasInGrace = false
+    /// The low-battery warning was given during this time on battery.
+    private var batteryWarned = false
     private var demoHeld: [String] = []
     private var demoPower = PowerState(onBattery: false, percent: 100, hasBattery: true)
 
@@ -273,6 +299,8 @@ final class AwakeController: ObservableObject {
         var requestAccess: (() async throws -> Bool)?
         /// Run as the screenshot demo in this state (`calendar`, `always`, `timer`, `off`, `apps`, `run`, `lid`, `battery`).
         var demo: String?
+        /// Receives the notices, instead of Notification Center.
+        var notify: ((Notice) -> Void)?
     }
 
     init(defaults suite: UserDefaults? = nil, waker: WakeScheduler = WakeScheduler(), lid: LidScheduler = LidScheduler(),
@@ -284,6 +312,7 @@ final class AwakeController: ObservableObject {
         self.waker = waker
         self.lid = lid
         self.hooks = hooks
+        if !isDemo, let n = hooks?.notify { notify = n }
         if isDemo { Demo.resetDefaults(choice: demoChoice, in: defaults) }
         let savedMode = Mode(rawValue: defaults.string(forKey: "mode") ?? "") ?? .auto
         let savedUntil = defaults.double(forKey: "timedUntil")
@@ -311,6 +340,10 @@ final class AwakeController: ObservableObject {
             .flatMap { try? JSONDecoder().decode([WatchedItem].self, from: $0) } ?? []
         watchGraceMinutes = defaults.object(forKey: "watchGraceMinutes") as? Int ?? 5
         checkForUpdates = defaults.object(forKey: "checkForUpdates") as? Bool ?? true
+        notifyEvents = defaults.object(forKey: "notifyEvents") as? Bool ?? true
+        notifyTimer = defaults.object(forKey: "notifyTimer") as? Bool ?? true
+        notifyBattery = defaults.object(forKey: "notifyBattery") as? Bool ?? true
+        notifyApps = defaults.object(forKey: "notifyApps") as? Bool ?? false
         dismissedUpdateVersion = defaults.string(forKey: "dismissedUpdateVersion")
         availableUpdate = Self.previewUpdate
         wakeHelperInstalled = waker.isHelperInstalled
@@ -335,6 +368,15 @@ final class AwakeController: ObservableObject {
         )
         startObserving()
         scheduleTimedExpiry()   // didSet doesn't run during init
+
+        // Notification Center needs the real app; a `--preview-panel` copy stays quiet beside it.
+        if hooks == nil && !Self.isPreview {
+            let n = SystemNotifier { [weak self] action in
+                Task { @MainActor in self?.handleNoticeAction(action) }
+            }
+            systemNotifier = n
+            notify = { [weak n] in n?.post($0) }
+        }
 
         switch hooks?.authorization ?? EKEventStore.authorizationStatus(for: .event) {
         case .fullAccess:
@@ -557,14 +599,17 @@ final class AwakeController: ObservableObject {
 
         // Timer ran out (or we woke after it would have): switch to Off.
         if mode == .timed, timedUntil.map({ now >= $0 }) ?? true {
+            // Say so, unless it ran out long ago (the Mac slept through the end).
+            if notifyTimer, let until = timedUntil, now.timeIntervalSince(until) < 120 { notify(Notices.timerFinished) }
             mode = .off   // didSet refreshes
             return
         }
+        var events: [EKEvent] = []
         var active: [EKEvent] = []
         var upcoming: EKEvent?
 
         if hasAccess {
-            let events = isDemo ? demoEvents : relevantEvents(around: now)
+            events = isDemo ? demoEvents : relevantEvents(around: now)
             active = events.filter { window(for: $0).contains(now) }
             upcoming = events.first { window(for: $0).start > now }
             agenda = Array(events.filter { $0.endDate > now }.prefix(4))
@@ -664,6 +709,7 @@ final class AwakeController: ObservableObject {
         // A battery safeguard pause releases the lid hold too: the Mac isn't being kept awake.
         updateLid(shouldBeAwake: holdAwake)
 
+        updateNotices(now: now, events: events, wantsAwake: shouldBeAwake)
         checkForUpdatesIfDue(now: now)
     }
 
@@ -957,6 +1003,82 @@ final class AwakeController: ObservableObject {
         return Date(timeIntervalSince1970: ceil((now.timeIntervalSince1970 + 120) / step) * step)
     }
 
+    // MARK: - Notifications
+
+    /// How long before an event's keep-awake starts, or a timer ends, to give notice.
+    static let noticeLead: TimeInterval = 5 * 60
+    /// Warn about the battery this many percent above the "Stop below" limit.
+    static let batteryWarnMargin = 5
+
+    /// Hangs off `refresh()`: posts each notice once, when its moment comes. What has been posted is kept
+    /// in memory only, so after a relaunch an event that's still on is announced again.
+    private func updateNotices(now: Date, events: [EKEvent], wantsAwake: Bool) {
+        let ups = !device.isLaptop
+
+        // Calendar: once per event, a few minutes before keeping awake for it starts, or as soon as it's
+        // seen if it's already on (for example the Mac just woke for it).
+        if mode == .auto && notifyEvents {
+            for e in events {
+                let w = window(for: e)
+                guard w.end > now, w.start.timeIntervalSince(now) <= Self.noticeLead,
+                      noticesSent.insert("event:\(eventKey(e))").inserted else { continue }
+                notify(eventNotice(e, now: now, until: w.end))
+            }
+        }
+
+        // Timer: once per end time, a few minutes before it. Not for a timer no longer than the warning.
+        if mode == .timed, notifyTimer, let until = timedUntil {
+            let left = until.timeIntervalSince(now)
+            if left > 0, left <= Self.noticeLead, until.timeIntervalSince(timedStart ?? .distantPast) > Self.noticeLead,
+               noticesSent.insert("timer:\(until.timeIntervalSince1970)").inserted {
+                notify(Notices.timerEnding(minutesLeft: Int(ceil(left / 60)), at: timeFormatter.string(from: until)))
+            }
+        }
+
+        // Battery: a warning a little above the limit, once each time on battery; then the pause itself.
+        if !powerState.onBattery {
+            batteryWarned = false
+        } else if notifyBattery, wantsAwake, safeguard == nil, !batteryWarned, batteryStopPercent > 0,
+                  let pct = powerState.percent, pct <= batteryStopPercent + Self.batteryWarnMargin {
+            batteryWarned = true
+            notify(Notices.batteryLow(percent: pct, stopBelow: batteryStopPercent, ups: ups))
+        }
+        // Compared by kind: the low-battery reason carries the percentage, which changes as it drains.
+        if notifyBattery, let r = pauseReason, r.shortLabel != lastPause?.shortLabel { notify(Notices.paused(r, ups: ups)) }
+        lastPause = pauseReason
+
+        if notifyBattery, lidStatus != lastLidStatus, lidStatus == .pausedHot || lidStatus == .pausedBattery {
+            notify(Notices.lidPaused(hot: lidStatus == .pausedHot))
+        }
+        lastLidStatus = lidStatus
+
+        // A watched app stopped working: the grace period has started.
+        if notifyApps, let until = watchGraceUntil, !wasInGrace {
+            notify(Notices.appsFinished(finishedWho, sleepsAfter: timeFormatter.string(from: until)))
+        }
+        wasInGrace = watchGraceUntil != nil
+    }
+
+    private func eventNotice(_ e: EKEvent, now: Date, until: Date) -> Notice {
+        let toStart = e.startDate.timeIntervalSince(now)
+        let when = e.isAllDay ? "All day"
+            : "\(timeFormatter.string(from: e.startDate)) – \(timeFormatter.string(from: e.endDate))"
+        return Notices.event(title: e.title ?? "Event", minutesToStart: toStart > 0 ? Int(ceil(toStart / 60)) : nil,
+                             when: when, calendar: e.calendar?.title, location: e.location,
+                             until: timeFormatter.string(from: until), pausedBy: safeguard, key: eventKey(e))
+    }
+
+    /// Tells events apart, including unsaved ones (tests, demo) and each occurrence of a repeating event.
+    private func eventKey(_ e: EKEvent) -> String {
+        "\(e.eventIdentifier ?? "")|\(e.title ?? "")|\(Int(e.startDate.timeIntervalSince1970))"
+    }
+
+    /// A button on a notification: "Add 30 Minutes" or "Add 1 Hour". After the timer has ended it starts
+    /// a new one.
+    func handleNoticeAction(_ action: NoticeAction) {
+        extendTimed(minutes: action.minutes)
+    }
+
     // MARK: - Watched apps
 
     func addWatched(_ items: [WatchedItem]) {
@@ -987,8 +1109,12 @@ final class AwakeController: ObservableObject {
     /// "claude finished": shown while only the grace period keeps the Mac awake.
     var watchedFinishedLine: String? {
         guard let until = watchGraceUntil else { return nil }
-        let who = recentWatched.first.map { recentWatched.count > 1 ? "\($0.name) and others" : $0.name } ?? "Watched app"
-        return "\(who) finished · sleeping after \(timeFormatter.string(from: until))"
+        return "\(finishedWho) finished · sleeping after \(timeFormatter.string(from: until))"
+    }
+
+    /// "claude", "claude and others" or "Watched app": what just finished.
+    private var finishedWho: String {
+        recentWatched.first.map { recentWatched.count > 1 ? "\($0.name) and others" : $0.name } ?? "Watched app"
     }
 
     // MARK: - Wake helper

@@ -545,6 +545,21 @@ private struct SettingsSection: View {
                     SettingToggle("Check for updates", "arrow.down.circle", $controller.checkForUpdates)
                         .help("Look for a newer MacAwake on GitHub when it starts and once a day. You choose when to install it.")
 
+                    DisclosureGroup {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Toggle("Calendar events coming up", isOn: $controller.notifyEvents)
+                            Toggle("Timer about to end", isOn: $controller.notifyTimer)
+                            Toggle("Battery and lid warnings", isOn: $controller.notifyBattery)
+                            Toggle("Watched apps finished", isOn: $controller.notifyApps)
+                        }
+                        .toggleStyle(.checkbox)
+                        .font(.callout)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    } label: {
+                        Label("Notifications", systemImage: "bell").font(.callout)
+                    }
+                    .help("Banners when an event is about to keep your Mac awake, a timer is ending, or the battery stops MacAwake. Allow MacAwake in System Settings › Notifications.")
+
                     if controller.hasAccess && !controller.calendars.isEmpty {
                         DisclosureGroup {
                             ScrollView {

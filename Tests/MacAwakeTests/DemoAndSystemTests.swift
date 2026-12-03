@@ -5,7 +5,7 @@ import XCTest
 
 @MainActor
 final class DemoTests: XCTestCase {
-    private func demo(_ choice: String) -> AwakeController {
+    private func demo(_ choice: String, notify: ((Notice) -> Void)? = nil) -> AwakeController {
         let dir = makeTempDir(self)
         let suite = "macawake-demo-tests-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
@@ -13,6 +13,7 @@ final class DemoTests: XCTestCase {
         var hooks = AwakeController.TestHooks()
         hooks.demo = choice
         hooks.device = .laptop
+        hooks.notify = notify
         return AwakeController(
             defaults: defaults,
             waker: WakeScheduler(requestDir: dir.appendingPathComponent("w"), daemonPlist: dir.appendingPathComponent("w.plist"),
@@ -60,6 +61,15 @@ final class DemoTests: XCTestCase {
         XCTAssertTrue(lid.lidClosedAwake)
         XCTAssertTrue(lid.lidHelperInstalled)
         XCTAssertEqual(lid.lidStatus, .active)
+    }
+
+    func testDemoNeverNotifies() {
+        let seen = Box<[Notice]>([])
+        let c = demo("battery", notify: { seen.value.append($0) })
+        c.mode = .timed
+        c.handleNoticeAction(.add30)
+        c.stopTimed()
+        XCTAssertEqual(seen.value, [])
     }
 
     func testBatteryDemoIsPaused() {
