@@ -34,7 +34,7 @@ Pick the apps or tools you want MacAwake to watch, such as an AI coding agent. W
 
 ## How MacAwake knows an app is working
 
-With **While working**, MacAwake checks about every 30 seconds how much processing power the app uses, together with everything it has started (build steps, tests, scripts). Busy apps use some all the time, and idle ones use almost none. After it stops, MacAwake waits for the **Keep awake after** time before letting your Mac sleep, which covers short pauses. An AI agent that pauses for a very long time can look finished. Give it [MacAwake's skill](ai-agents.md) and it tells MacAwake itself when it starts and stops. The [README](../../README.md#how-macawake-tells-when-an-app-is-working) has more.
+With **While working**, MacAwake checks about every 30 seconds how much processing power the app uses, together with everything it has started (build steps, tests, scripts). Busy apps use some all the time, and idle ones use almost none. After it stops, MacAwake waits for the **Keep awake after** time before letting your Mac sleep, which covers short pauses. An AI agent that pauses for a very long time can look finished. Give it [MacAwake's skill](ai-agents.md) and it tells MacAwake itself when it starts and stops. MacAwake only looks at how busy your own apps are. It doesn't read their files, windows or anything you type.
 
 ## What you'll see
 
