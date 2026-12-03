@@ -10,6 +10,7 @@ Design notes and change history. Read these before you change the project (see [
 
 ## Change notes (newest first)
 
+- [2026-12-03 · View tests](changes/2026-12-03-view-tests.md): the panel's SwiftUI views are drawn in tests, raising whole-project coverage (the Codecov badge) towards 90%.
 - [2026-12-03 · Notifications](changes/2026-12-03-notifications.md): banners before a calendar event keeps the Mac awake (with its details), 5 minutes before a timer ends (with add-time buttons) and when it finishes, near the battery limit, when MacAwake or lid-closed mode pauses, and (opt-in) when a watched app finishes; **Settings › Notifications**.
 - [2026-12-02 · An agent skill: AI agents keep the Mac awake themselves](changes/2026-12-02-agent-skill.md): a `SKILL.md` for Claude Code, Codex and other agents, installed with `npx skills add`; `macawake hold [minutes]` / `release` (per-process holds with a time limit).
 - [2026-12-02 · Cancel old pull request builds](changes/2026-12-02-cancel-old-pr-builds.md): a new commit on a pull request cancels that PR's older Build & Release run; pushes to `main` never cancel, so releases always finish.
