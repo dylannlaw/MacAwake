@@ -125,6 +125,14 @@ Click a feature to read how it works and when to use it.
       <a href="docs/features/updates.md"><img src="docs/screenshots/update.png" width="260" alt="A card in the panel: 'MacAwake 1.0.53 is out', with Later and Update buttons"></a>
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🔔 <a href="docs/features/notifications.md">Get a heads-up</a></h3>
+      A notification a few minutes before an event keeps your Mac awake, with the event's time, calendar and location. Also when a timer has 5 minutes left (with buttons to add time), when the battery runs low, and more. <a href="docs/features/notifications.md">See every notification.</a>
+    </td>
+    <td width="50%" valign="top">
+    </td>
+  </tr>
 </table>
 
 ## Get started
@@ -153,6 +161,7 @@ Click the coffee cup in the menu bar to open the panel.
 - **Choose a mode** by clicking one of the four tiles: [Calendar](docs/features/calendar.md), [Always](docs/features/always-on.md), [Timer](docs/features/timer.md) or [Off](docs/features/off.md).
 - **Coming up** lists your next few events. The one keeping your Mac awake right now is marked **Now**.
 - **When a new version is out**, a card above Settings offers to [update](docs/features/updates.md) with one click.
+- **Notifications** tell you when an event is about to keep your Mac awake, when a timer is about to end, and when the battery stops MacAwake, even with the panel closed. Allow them when macOS asks. [Every notification](docs/features/notifications.md) is listed, and you choose which ones you get under **Settings › Notifications**.
 - **Settings** (click to open) holds the options for calendar events, watched apps and [waking from sleep](docs/features/wake-from-sleep.md). To [watch an app](docs/features/watched-apps.md), click **Add** under **Stay awake while apps are working** and pick an AI agent (like Claude Code or Codex), one of your open apps, or a command by name; choose **While working** or **While open**, and how long to stay awake after it finishes. On a MacBook (or a desktop Mac on a battery backup), you can [protect your battery](docs/features/battery.md) there (stop below a charge level, 10% to start with; keep awake **Only when plugged in**; or **Pause in Low Power Mode**), and, on a MacBook, turn on [Keep awake with lid closed](docs/features/lid-closed.md) (click **Set Up…** and enter your Mac password once). MacAwake can tell a MacBook from a Mac mini, Mac Studio or iMac, and only shows the options that fit your Mac. Every option is explained in [Settings and the menu bar](docs/features/settings.md).
 
 **The menu bar icon** tells you the state at a glance:

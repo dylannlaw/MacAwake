@@ -54,4 +54,5 @@ In **Settings**, two options stretch each event a little:
 
 - [Wake from sleep](wake-from-sleep.md): wake a sleeping Mac in time for your next event.
 - [Stay awake while apps are working](watched-apps.md): watched apps add to your events.
+- [Notifications](notifications.md): a heads-up with the event's details a few minutes before it keeps your Mac awake.
 - [Settings](settings.md): every option in the panel.

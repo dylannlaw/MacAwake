@@ -28,6 +28,7 @@ The timer starts straight away.
 - **+30m** and **+1h** add more time if the job is taking longer than expected.
 - **Stop** ends the timer early.
 - **The menu bar icon** changes to an hourglass ⏳, so you can see a timer is running without opening the panel.
+- **A notification** appears when 5 minutes are left, with **Add 30 Minutes** and **Add 1 Hour** buttons, and another when the timer finishes. See [Notifications](notifications.md).
 
 ## When the time is up
 
@@ -43,3 +44,4 @@ When the timer runs out, or you press **Stop**, MacAwake switches to **Off** and
 
 - [Always on](always-on.md): stay awake with no time limit.
 - [Off](off.md): what happens after the timer ends.
+- [Notifications](notifications.md): the 5-minute warning and other notifications.
