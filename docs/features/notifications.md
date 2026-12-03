@@ -4,6 +4,10 @@
 
 MacAwake can tell you what it's about to do, even when the panel is closed. A notification appears in the top-right corner of your screen, the same way as messages from other apps, and stays in Notification Center afterwards.
 
+<p align="center">
+  <img src="../screenshots/notification.png" width="343" alt="A MacAwake notification: 'Timer ends in 5 min. Your Mac can sleep again after 17:03. Add time to keep it awake.'">
+</p>
+
 The first time MacAwake starts with this feature, macOS asks whether MacAwake may send notifications. Click **Allow**. If you clicked **Don't Allow**, you can change it later in **System Settings › Notifications › MacAwake**.
 
 ## Every notification MacAwake can show
@@ -39,6 +43,8 @@ Open the panel, click **Settings**, then click **Notifications** to choose which
 - **Calendar notifications only come in Calendar mode**, because that's the only mode where events keep your Mac awake.
 - **Times are about right, not to the second.** MacAwake checks every 30 seconds, so a "5 minutes" warning can arrive up to half a minute late.
 - **If MacAwake restarts during an event**, you'll be told about that event again.
+- **A Focus can hide them.** With Do Not Disturb, Reduce Interruptions or another Focus on, a notification may go straight to Notification Center without appearing on screen. To see them anyway, add MacAwake to that Focus's allowed apps in **System Settings › Focus**.
+- **The banner goes away after a few seconds.** If you want it to stay until you act on it, such as the one with the add-time buttons, choose the persistent (alerts) style in **System Settings › Notifications › MacAwake**.
 - **No sound.** The notifications are silent banners, so they don't interrupt a call.
 - **A timer that's 5 minutes or shorter** doesn't get the 5-minute warning. A timer that ended while your Mac was asleep doesn't get "Timer finished" when it wakes.
 - To turn notifications off completely, turn all four settings off, or turn MacAwake off in **System Settings › Notifications**. The notification style (banners or alerts) is also chosen there.

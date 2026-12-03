@@ -5,7 +5,7 @@
 Everything in MacAwake lives in one panel. Click the coffee cup ☕ in the menu bar to open it, and click **Settings** to see the options.
 
 <p align="center">
-  <img src="../screenshots/settings.png" width="300" alt="The panel with Settings open, showing Keep display on, Count all-day events, Ignore events marked Free, Wake before, Stay awake after, the battery settings Stop below, Only when plugged in and Pause in Low Power Mode, Stay awake while apps are working, Wake Mac from sleep for events, Check for new events, Keep awake with lid closed, Check for updates and Calendars, with Launch at Login at the bottom.">
+  <img src="../screenshots/settings.png" width="300" alt="The panel with Settings open, showing Keep display on, Count all-day events, Ignore events marked Free, Wake before, Stay awake after, the battery settings Stop below, Only when plugged in and Pause in Low Power Mode, Stay awake while apps are working, Wake Mac from sleep for events, Check for new events, Keep awake with lid closed, Check for updates, Notifications and Calendars, with Launch at Login at the bottom.">
 </p>
 
 ## All settings

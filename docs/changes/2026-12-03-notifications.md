@@ -51,17 +51,21 @@ Notifications were already on the list: "tell the user when awake mode starts or
 
 ## Verified / not verified
 
-This change was written in a Linux container with no Mac attached, so nothing could be run locally.
+This change was written in a Linux container with no Mac attached, and checked on a Mac afterwards.
 
 - ✅ The Tests workflow, run by hand on this branch on `macos-15`, compiled the whole app (including the SwiftUI settings and `SystemNotifier`) with no warnings and passed all 188 tests, 18 of them new. Coverage of the app logic: 95.1 % (2449/2574 lines; `Notices.swift` 100 %, `AwakeController.swift` 95.4 %). That's close to the 95 % bar: most of the uncovered new lines are the notifier set-up in `init`, which only the real app runs.
 - ✅ The tests cover: event heads-up timing and details, "Now:" for an event already on, each overlapping event, all-day events, no notices outside Calendar mode or with the setting off, the paused wording; the timer warning once, with buttons, again after extending, none for a short timer or too early; "Timer finished" only right after the end, not after sleeping through it or **Stop**; the buttons extending or starting a timer; the battery warning once per spell on battery; a pause once per kind of reason; lid-closed paused for heat and battery; watched apps finished only when turned on; every wording; demos never notifying.
-- ❌ Not checked on a real Mac: `./build.sh`, the permission prompt, banners appearing, the **Add 30 Minutes** / **Add 1 Hour** buttons, banners while the panel is open, Focus modes, and an ad-hoc signed build being allowed to post. macOS allows notifications from ad-hoc signed apps, but this hasn't been seen with MacAwake.
-- ❌ Screenshots not retaken. `settings.png` (and the Settings screenshot description in `docs/features/settings.md`) doesn't show the new **Notifications** row yet, and `docs/features/notifications.md` has no screenshot: a notification banner can't be captured from the `--demo` preview. The cropped details (`wake.png`, `battery-settings.png`, `lid-setting.png`, `apps.png`) sit above the new row and shouldn't move.
+- ✅ On a Mac (Apple silicon, 3 December 2026): `./build.sh` succeeded and `./scripts/coverage.sh` passed all 188 tests with 95.0 % coverage (2445/2574 lines), exactly at the minimum.
+- ✅ Installed ad-hoc signed build: macOS showed the permission prompt, and once notifications were allowed the "Timer ends in 5 min" banner appeared one minute into a 6-minute timer, and "Timer finished" was presented at the end.
+- ✅ Screenshots retaken with `./scripts/screenshots.sh`; `settings.png` shows the **Notifications** row. `notification.png` is a real banner, cropped by hand.
+- ⚠️ The first run recorded the permission as Denied, so the warning was posted but never shown until notifications were turned on in System Settings. Why it was denied wasn't established.
+- ⚠️ A Focus (it silenced by "intelligent breakthrough", as Reduce Interruptions does) sent the banner straight to Notification Center. Now noted on the feature page.
+- ❌ Not checked: the **Add 30 Minutes** / **Add 1 Hour** buttons, banners while the panel is open, and the event, battery, lid and watched-app notices on a real Mac.
 - ❌ Not checked: a heads-up for an event the Mac wakes for (it should say "Now: …" after the wake).
 
 ## Follow-ups
 
-- On a Mac: run `./build.sh` and `./scripts/screenshots.sh`, look at `settings.png`, and update its description in `docs/features/settings.md`. Take a screenshot of a real notification for `docs/features/notifications.md` and the README cell: `macawake start 7` shows the timer warning about 2 minutes later.
+- On a Mac: click **Add 30 Minutes** and **Add 1 Hour** on a real timer warning and check the new end time.
 - More coverage headroom: tests for the existing uncovered paths in `Updater.swift` and `PowerSource.swift` would lift the figure back above 95.5 %.
 - Clicking a notification could open the panel. `MenuBarExtra` has no public way to open it from code.
 - Show in the panel when notifications are turned off in System Settings.

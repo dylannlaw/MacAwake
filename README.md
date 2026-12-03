@@ -128,7 +128,8 @@ Click a feature to read how it works and when to use it.
   <tr>
     <td width="50%" valign="top">
       <h3>🔔 <a href="docs/features/notifications.md">Get a heads-up</a></h3>
-      A notification a few minutes before an event keeps your Mac awake, with the event's time, calendar and location. Also when a timer has 5 minutes left (with buttons to add time), when the battery runs low, and more. <a href="docs/features/notifications.md">See every notification.</a>
+      A notification a few minutes before an event keeps your Mac awake, with the event's time, calendar and location. Also when a timer has 5 minutes left (with buttons to add time), when the battery runs low, and more. <a href="docs/features/notifications.md">See every notification.</a><br><br>
+      <a href="docs/features/notifications.md"><img src="docs/screenshots/notification.png" width="260" alt="A MacAwake notification: 'Timer ends in 5 min. Your Mac can sleep again after 17:03. Add time to keep it awake.'"></a>
     </td>
     <td width="50%" valign="top">
     </td>

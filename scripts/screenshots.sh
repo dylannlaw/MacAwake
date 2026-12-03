@@ -2,6 +2,7 @@
 # Retakes every screenshot in docs/screenshots/ from the built app, using --demo sample data.
 # Run ./build.sh first. Safe beside the installed app: --demo never touches real settings,
 # the calendar or the wake schedule.
+# Not retaken here: notification.png, a real banner cropped by hand (previews never post notifications).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
