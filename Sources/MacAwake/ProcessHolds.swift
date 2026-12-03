@@ -2,8 +2,9 @@ import Darwin
 import Foundation
 
 /// Temporary "stay awake while this process runs" holds, added by `macawake://hold?pid=…`
-/// (what `macawake run` and `macawake hold` send). Held only in memory; they never change the mode.
-/// A hold can also have a time limit (`macawake hold <minutes>`, used by agents for a task).
+/// (what `macawake run` and `macawake hold` send). Held only in memory. A hold without a time limit (`macawake run`) is additive: the mode stays as it
+/// is. One with a limit (`macawake hold <minutes>`, used by agents for a task) is shown as a timer by
+/// the controller. Changing the mode drops every hold.
 @MainActor
 final class ProcessHolds {
     static let maxHolds = 16
@@ -15,6 +16,8 @@ final class ProcessHolds {
         let name: String
         var added: Date
         var expires: Date
+        /// Asked for with a time limit, so it runs the timer.
+        var timed: Bool
         let source: DispatchSourceProcess
     }
 
@@ -33,6 +36,7 @@ final class ProcessHolds {
         if holds[pid] != nil {
             holds[pid]?.added = now
             holds[pid]?.expires = expires
+            holds[pid]?.timed = lifetime != nil
             return true
         }
         guard holds.count < Self.maxHolds else { return false }
@@ -46,13 +50,23 @@ final class ProcessHolds {
             }
         }
         holds[pid] = Hold(startSec: info.pbi_start_tvsec, startUsec: info.pbi_start_tvusec,
-                          name: Self.name(of: info), added: now, expires: expires, source: source)
+                          name: Self.name(of: info), added: now, expires: expires,
+                          timed: lifetime != nil, source: source)
         source.resume()
         return true
     }
 
     func remove(pid: pid_t) {
         holds.removeValue(forKey: pid)?.source.cancel()
+    }
+
+    func removeAll() {
+        for pid in Array(holds.keys) { remove(pid: pid) }
+    }
+
+    /// When the last time-limited hold still running at `now` reaches its limit. nil = there are none.
+    func timedEnd(after now: Date) -> Date? {
+        holds.values.filter { $0.timed && $0.expires > now }.map(\.expires).max()
     }
 
     /// Drops holds whose process has ended (or whose PID now belongs to a different process,

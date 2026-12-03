@@ -17,7 +17,7 @@ Off means MacAwake does nothing: your Mac sleeps exactly as it would without the
 
 Click the menu bar coffee cup ☕ to open the panel, then click the **Off** tile. The header changes to **Sleeping normally** and the menu bar shows a moon 🌙.
 
-A [Timer](timer.md) also switches to Off when it runs out or you press **Stop**.
+A [Timer](timer.md) also switches to Off when it runs out or you press **Stop**. (An [AI agent's](ai-agents.md) timer goes back to Calendar instead when it ends by itself, if Calendar was on before.)
 
 ## Good to know
 

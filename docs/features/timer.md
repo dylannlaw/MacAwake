@@ -32,10 +32,13 @@ The timer starts straight away.
 
 ## When the time is up
 
-When the timer runs out, or you press **Stop**, MacAwake switches to **Off** and your Mac sleeps as usual. It doesn't go back to Calendar mode on its own, so pick **Calendar** again if you want your events to keep your Mac awake.
+When a timer you started runs out, or you press **Stop**, MacAwake switches to **Off** and your Mac sleeps as usual. It doesn't go back to Calendar mode on its own, so pick **Calendar** again if you want your events to keep your Mac awake.
+
+An AI agent's timer is the exception: if you had Calendar on before, MacAwake goes back to it when the agent is done. Pressing **Stop** still turns MacAwake Off.
 
 ## Good to know
 
+- **AI agents** can start a timer too. It ends when the agent is done, and goes back to Calendar if that was on. See [Let your AI agent keep the Mac awake](ai-agents.md).
 - The timer keeps counting if you close the panel.
 - **Closing a MacBook's lid** puts it to sleep as usual, unless you turn on [Keep awake with lid closed](lid-closed.md). Don't put a Mac that's awake with its lid closed in a bag: it can overheat.
 - To keep the screen from dimming as well, turn on **Keep display on** in [Settings](settings.md).

@@ -1,5 +1,7 @@
 # Timer ends in Off
 
+> Superseded in part by [The latest change wins](2026-12-03-latest-change-wins.md): a `macawake hold` timer returns to Calendar if that was on before. Timers you start yourself still end in Off.
+
 ## Summary
 
 When a timer runs out, or you press **Stop**, MacAwake now switches to **Off**. It no longer goes back to the mode that was on before. This replaces the return-mode behaviour from [Timer mode](2026-11-24-timer-mode.md).

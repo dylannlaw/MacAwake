@@ -184,9 +184,7 @@ private struct StatusHeader: View {
         switch controller.mode {
         case .off: return "MacAwake is off. Your Mac sleeps as usual."
         case .alwaysOn: return "Until you change the mode."
-        case .timed:
-            guard let until = controller.timedUntil else { return "" }
-            return "Until \(until.formatted(date: .omitted, time: .shortened)), then off."
+        case .timed: return controller.timerLine ?? ""
         case .auto:
             if let e = controller.currentEvent, let until = controller.awakeUntil {
                 let also = controller.activeWatched.first.map { " · also \($0.name)" } ?? ""

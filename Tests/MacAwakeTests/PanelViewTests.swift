@@ -6,7 +6,7 @@ import XCTest
 /// is still checked with the `--demo` snapshots.
 @MainActor
 final class PanelViewTests: XCTestCase {
-    private let demos = ["calendar", "always", "timer", "off", "apps", "run", "lid", "battery"]
+    private let demos = ["calendar", "always", "timer", "off", "apps", "run", "hold", "lid", "battery"]
 
     private func panelSize(_ choice: String, settings: Bool) -> CGSize {
         let demo = makeDemo(self, choice)

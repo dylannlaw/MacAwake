@@ -32,26 +32,31 @@ it once if the task is long.
 
 ### `macawake run -- <command>`
 Runs the command in the same terminal with the same output and exit code, and keeps the Mac awake
-until it exits, whatever MacAwake's mode. Nothing to clean up. Prefer it whenever one command is the
+until it exits, without changing MacAwake's mode. Nothing to clean up. Prefer it whenever one command is the
 long part. Without MacAwake it falls back to macOS's `caffeinate`.
 
 ### `macawake hold [minutes]` and `macawake release`
-`hold` keeps the Mac awake while the program that ran it (you, the agent) is open, for at most
-`minutes` (default 60, max 1440), whatever MacAwake's mode. It ends at whichever comes first:
-`macawake release`, the time limit, or your session closing.
+`hold` switches MacAwake to a timer that lasts while the program that ran it (you, the agent) is open,
+for at most `minutes` (default 60, max 1440). It replaces the user's current mode, and shows in their
+panel. It ends at whichever comes first: `macawake release`, the time limit, or your session closing.
+MacAwake then goes back to Calendar mode if that was on, and otherwise to Off.
 
 - Pick a limit a little longer than you expect the task to take. Run `hold` again to extend it.
+- **Before extending, run `macawake status`.** Extend only if it says `timer for a hold`. Anything else,
+  including a plain `timer`, means someone has chosen something else since your `hold`. Leave it: another
+  `hold` would override their choice.
 - **Always run `macawake release` when the task is finished, fails or is abandoned**, before you give
   your final answer. That lets the Mac sleep straight away instead of at the time limit.
-- One hold per session: running `hold` again only extends it, and one `release` ends it.
+- One hold per session: running `hold` again only changes its limit, and one `release` ends it.
 
 ## Rules
 
 - Keep the Mac awake only while you're actually working on a task, never "just in case" or after
   you've answered.
-- Don't change MacAwake's mode (`always`, `calendar`, `off`, `start`, `stop`) unless the user asks.
-  `run` and `hold` never change the mode, so they're the right tools for your own work.
-- `macawake stop` ends the user's timer and switches MacAwake to Off. Use it only when asked.
+- Don't pick a mode (`always`, `calendar`, `off`, `start`, `stop`) unless the user asks. For your own
+  work use `run` or `hold`.
+- The latest change wins: if the user changes the mode while you work, your hold is dropped.
+- `macawake stop` ends a timer and switches MacAwake to Off. Use it only when asked.
 - Don't use `sudo`, and don't edit MacAwake's settings with `defaults write`.
 - If a command prints "couldn't reach MacAwake", the app isn't running or installed. Carry on with the
   task.

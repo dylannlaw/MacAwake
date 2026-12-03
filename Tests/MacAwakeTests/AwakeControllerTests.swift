@@ -356,17 +356,216 @@ final class AwakeControllerTests: XCTestCase {
         XCTAssertFalse(c.heldAwake)
     }
 
-    func testHoldWithMinutes() {
-        let c = makeRig(self).controller
-        c.mode = .off
+    func testHoldWithMinutesReplacesAlwaysWithATimerThatEndsInOff() {
+        let r = makeRig(self)
+        let c = r.controller
+        c.mode = .alwaysOn
         let p = spawn(self)
         c.perform(.hold(pid: p.processIdentifier, minutes: 30))
-        XCTAssertTrue(c.heldAwake)
-        XCTAssertEqual(c.mode, .off)   // the mode is never changed
-        c.perform(.hold(pid: p.processIdentifier, minutes: 60))   // extending is the same hold
-        XCTAssertEqual(c.heldNames, ["sleep"])
+        XCTAssertEqual(c.mode, .timed)
+        XCTAssertEqual(c.holdReturnMode, .off)
+        XCTAssertEqual(c.timedUntil!.timeIntervalSinceNow, 30 * 60, accuracy: 5)
+        XCTAssertTrue(c.isAwake)
+        XCTAssertTrue(c.timerLine!.hasPrefix("While sleep runs, until "))
+        XCTAssertTrue(c.timerLine!.hasSuffix("Then off."))
+        c.perform(.hold(pid: p.processIdentifier, minutes: 10))   // the same hold, with a new limit
+        XCTAssertEqual(c.timedUntil!.timeIntervalSinceNow, 10 * 60, accuracy: 5)
         c.perform(.release(pid: p.processIdentifier))
+        XCTAssertEqual(c.mode, .off)
+        XCTAssertNil(c.holdReturnMode)
         XCTAssertFalse(c.isAwake)
+        XCTAssertFalse(r.state.value.notices.contains(Notices.timerFinished))
+    }
+
+    func testHoldTimerReturnsToCalendarAndOutlastsEveryHold() {
+        let c = makeRig(self).controller
+        c.mode = .auto
+        let p = spawn(self), q = spawn(self)
+        c.perform(.hold(pid: p.processIdentifier, minutes: 60))
+        c.perform(.hold(pid: q.processIdentifier, minutes: 10))
+        XCTAssertEqual(c.holdReturnMode, .auto)
+        XCTAssertEqual(c.timedUntil!.timeIntervalSinceNow, 60 * 60, accuracy: 5)   // the latest limit
+        XCTAssertTrue(c.timerLine!.hasPrefix("While 2 commands run"))
+        XCTAssertTrue(c.timerLine!.hasSuffix("Then Calendar."))
+        c.perform(.release(pid: p.processIdentifier))
+        XCTAssertEqual(c.mode, .timed)
+        XCTAssertEqual(c.timedUntil!.timeIntervalSinceNow, 10 * 60, accuracy: 5)
+        q.terminate(); q.waitUntilExit()
+        c.refresh()
+        XCTAssertEqual(c.mode, .auto)
+        XCTAssertNil(c.timerLine)
+    }
+
+    func testALaterChangeOverridesHolds() {
+        let c = makeRig(self).controller
+        let p = spawn(self)
+        let changes: [(AwakeController) -> Void] = [
+            { $0.mode = .off },                       // the panel's tiles
+            { $0.perform(.setMode(.alwaysOn)) },
+            { $0.perform(.stop) },
+            { $0.perform(.start(minutes: 90)) },
+            { $0.extendTimed(minutes: 30) },          // the timer card's +30m
+        ]
+        for (i, change) in changes.enumerated() {
+            c.mode = .off
+            c.perform(.hold(pid: p.processIdentifier, minutes: 20))
+            change(c)
+            XCTAssertNil(c.holdReturnMode, "change \(i)")
+            XCTAssertTrue(c.heldNames.isEmpty, "change \(i)")
+            let after = c.mode
+            c.perform(.release(pid: p.processIdentifier))   // too late to change anything
+            XCTAssertEqual(c.mode, after, "change \(i)")
+        }
+        // Run holds too: choosing Off means off.
+        c.perform(.hold(pid: p.processIdentifier))
+        c.mode = .off
+        XCTAssertFalse(c.isAwake)
+    }
+
+    func testHoldAfterAManualTimerTakesOver() {
+        let c = makeRig(self).controller
+        c.startTimed(minutes: 480)
+        let p = spawn(self)
+        c.perform(.hold(pid: p.processIdentifier, minutes: 15))
+        XCTAssertEqual(c.holdReturnMode, .off)
+        XCTAssertEqual(c.timedUntil!.timeIntervalSinceNow, 15 * 60, accuracy: 5)
+        XCTAssertNotNil(c.timedStart)
+    }
+
+    func testHoldReachingItsLimitSaysSo() {
+        for (mode, notice) in [(Mode.auto, Notices.timerFinishedToCalendar), (.off, Notices.timerFinished)] {
+            let r = makeRig(self)
+            let c = r.controller
+            c.mode = mode
+            let p = spawn(self)
+            c.perform(.hold(pid: p.processIdentifier, minutes: 1))
+            c.holds.add(pid: p.processIdentifier, lifetime: 0.2)   // a minute is too long to wait
+            c.refresh()
+            Thread.sleep(forTimeInterval: 0.3)
+            c.refresh()
+            XCTAssertEqual(c.mode, mode)
+            XCTAssertTrue(r.state.value.notices.contains(notice))
+        }
+    }
+
+    func testHoldFromCalendarKeepsEventWakesScheduled() {
+        let r = makeRig(self, helperInstalled: true)
+        let start = Date().addingTimeInterval(3 * 3600)
+        r.state.value.events = [makeEvent("Later", start: start, end: start.addingTimeInterval(600))]
+        let c = r.controller
+        c.mode = .auto
+        let p = spawn(self)
+        c.perform(.hold(pid: p.processIdentifier, minutes: 30))
+        XCTAssertNotNil(c.scheduledWake)
+        c.mode = .alwaysOn
+        XCTAssertNil(c.scheduledWake)
+    }
+
+    func testHoldFromEachModeShowsATimerAndEndsWhereExpected() {
+        let cases: [(start: (AwakeController) -> Void, end: Mode)] = [
+            ({ $0.mode = .auto }, .auto),
+            ({ $0.mode = .alwaysOn }, .off),
+            ({ $0.mode = .off }, .off),
+            ({ $0.startTimed(minutes: 240) }, .off),
+        ]
+        let p = spawn(self)
+        for (i, test) in cases.enumerated() {
+            let r = makeRig(self)
+            let c = r.controller
+            test.start(c)
+            c.perform(.hold(pid: p.processIdentifier, minutes: 30))
+            XCTAssertEqual(c.mode, .timed, "case \(i)")
+            XCTAssertEqual(r.defaults.string(forKey: "holdReturnMode"), test.end.rawValue, "case \(i)")
+            c.perform(.release(pid: p.processIdentifier))
+            XCTAssertEqual(c.mode, test.end, "case \(i)")
+            XCTAssertNil(r.defaults.string(forKey: "holdReturnMode"), "case \(i)")
+        }
+    }
+
+    func testRefusedHoldLeavesTheModeAlone() {
+        let c = makeRig(self).controller
+        c.mode = .alwaysOn
+        c.perform(.hold(pid: 1, minutes: 30))
+        XCTAssertEqual(c.mode, .alwaysOn)
+        XCTAssertNil(c.holdReturnMode)
+        c.perform(.release(pid: 1))
+        XCTAssertEqual(c.mode, .alwaysOn)
+    }
+
+    func testHoldingAgainAfterAnOverrideTakesOverAgain() {
+        let c = makeRig(self).controller
+        c.mode = .auto
+        let p = spawn(self)
+        c.perform(.hold(pid: p.processIdentifier, minutes: 30))
+        c.mode = .alwaysOn
+        c.perform(.hold(pid: p.processIdentifier, minutes: 30))   // now the latest change
+        XCTAssertEqual(c.mode, .timed)
+        XCTAssertEqual(c.holdReturnMode, .off)
+    }
+
+    func testNotificationButtonMakesAHoldTimerTheUsersOwn() {
+        let c = makeRig(self).controller
+        c.mode = .auto
+        let p = spawn(self)
+        c.perform(.hold(pid: p.processIdentifier, minutes: 5))
+        c.handleNoticeAction(.add30)
+        XCTAssertNil(c.holdReturnMode)
+        XCTAssertEqual(c.timedUntil!.timeIntervalSinceNow, 35 * 60, accuracy: 5)
+        XCTAssertTrue(c.timerLine!.hasSuffix("then off."))
+    }
+
+    func testRunHoldDuringAHoldTimerOutlastsIt() {
+        let c = makeRig(self).controller
+        c.mode = .off
+        let agent = spawn(self), job = spawn(self)
+        c.perform(.hold(pid: agent.processIdentifier, minutes: 30))
+        c.perform(.hold(pid: job.processIdentifier))
+        XCTAssertEqual(c.mode, .timed)
+        c.perform(.release(pid: agent.processIdentifier))
+        XCTAssertEqual(c.mode, .off)
+        XCTAssertTrue(c.heldAwake)
+        XCTAssertEqual(c.heldNames, ["sleep"])
+    }
+
+    func testBatterySafeguardStillPausesAHoldTimer() {
+        let r = makeRig(self)
+        let c = r.controller
+        c.mode = .auto
+        r.state.value.power = PowerState(onBattery: true, percent: 5, hasBattery: true)
+        let p = spawn(self)
+        c.perform(.hold(pid: p.processIdentifier, minutes: 30))
+        XCTAssertEqual(c.mode, .timed)
+        XCTAssertFalse(c.isAwake)
+        XCTAssertNotNil(c.pauseReason)
+        c.perform(.release(pid: p.processIdentifier))
+        XCTAssertEqual(c.mode, .auto)
+    }
+
+    func testTimerRunningOutKeepsRunHolds() {
+        let c = makeRig(self, seed: {
+            $0.set("timed", forKey: "mode")
+            $0.set(Date().timeIntervalSince1970 + 0.2, forKey: "timedUntil")
+        }).controller
+        let p = spawn(self)
+        c.perform(.hold(pid: p.processIdentifier))
+        Thread.sleep(forTimeInterval: 0.3)
+        c.refresh()
+        XCTAssertEqual(c.mode, .off)
+        XCTAssertTrue(c.heldAwake)
+    }
+
+    func testHoldTimerIsNotRestoredAfterARelaunch() {
+        for (saved, expected) in [("auto", Mode.auto), ("off", .off), ("junk", .off)] {
+            let r = makeRig(self, seed: {
+                $0.set("timed", forKey: "mode")
+                $0.set(Date().timeIntervalSince1970 + 3600, forKey: "timedUntil")
+                $0.set(saved, forKey: "holdReturnMode")
+            })
+            XCTAssertEqual(r.controller.mode, expected, saved)
+            XCTAssertNil(r.controller.timedUntil, saved)
+            XCTAssertEqual(r.defaults.string(forKey: "mode"), expected.rawValue, saved)
+            XCTAssertNil(r.defaults.string(forKey: "holdReturnMode"), saved)
+        }
     }
 
     func testHoldDoesNotShowWhenModeAlreadyAwake() {

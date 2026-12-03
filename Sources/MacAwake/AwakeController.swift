@@ -66,6 +66,11 @@ final class AwakeController: ObservableObject {
     /// Set while only the grace period is keeping the Mac awake: when it ends.
     @Published private(set) var watchGraceUntil: Date?
     @Published private(set) var wakeHelperInstalled = false
+    /// Set while the running timer belongs to `macawake hold`: the mode to go to when the holds end
+    /// (Calendar if that was on, otherwise Off). nil for a timer started in the panel or with `start`.
+    @Published private(set) var holdReturnMode: Mode? {
+        didSet { defaults.set(holdReturnMode?.rawValue, forKey: "holdReturnMode") }
+    }
     /// True when only `macawake run` holds (not the mode) are keeping the Mac awake.
     @Published private(set) var heldAwake = false
     /// Names of the processes `macawake run` is holding awake for.
@@ -105,12 +110,16 @@ final class AwakeController: ObservableObject {
 
     @Published var mode: Mode {
         didSet {
+            // The latest choice wins: unless MacAwake itself is moving the mode along (a timer or hold
+            // ending, a hold starting), changing it drops every hold.
+            if !keepingHolds { dropHolds() }
+            keepingHolds = false
             if mode != .timed { timedUntil = nil; timedStart = nil }
             defaults.set(mode.rawValue, forKey: "mode")
             refresh()
         }
     }
-    /// When the timed mode ends. It then switches to Off.
+    /// When the timed mode ends. It then switches to Off, or for a hold's timer to `holdReturnMode`.
     @Published private(set) var timedUntil: Date? {
         didSet {
             defaults.set(timedUntil?.timeIntervalSince1970, forKey: "timedUntil")
@@ -217,7 +226,9 @@ final class AwakeController: ObservableObject {
     private var lidBatteryLatched = false
     private let watcher = ProcessWatcher()
     private var lastWatchedActivity: Date?
-    private let holds = ProcessHolds()
+    let holds = ProcessHolds()   // internal so tests can set a very short limit
+    /// Set by `switchMode` for the one mode change it makes.
+    private var keepingHolds = false
     private var timer: Timer?
     private var expiryTimer: Timer?
     private var power: SystemPower?
@@ -297,7 +308,7 @@ final class AwakeController: ObservableObject {
         var device: DeviceKind?
         /// Answer to the calendar permission request, instead of asking.
         var requestAccess: (() async throws -> Bool)?
-        /// Run as the screenshot demo in this state (`calendar`, `always`, `timer`, `off`, `apps`, `run`, `lid`, `battery`).
+        /// Run as the screenshot demo in this state (`calendar`, `always`, `timer`, `off`, `apps`, `run`, `hold`, `lid`, `battery`).
         var demo: String?
         /// Receives the notices, instead of Notification Center.
         var notify: ((Notice) -> Void)?
@@ -314,7 +325,13 @@ final class AwakeController: ObservableObject {
         self.hooks = hooks
         if !isDemo, let n = hooks?.notify { notify = n }
         if isDemo { Demo.resetDefaults(choice: demoChoice, in: defaults) }
-        let savedMode = Mode(rawValue: defaults.string(forKey: "mode") ?? "") ?? .auto
+        var savedMode = Mode(rawValue: defaults.string(forKey: "mode") ?? "") ?? .auto
+        // Holds don't survive a relaunch, so neither does their timer: go where it would have ended.
+        if savedMode == .timed, let back = defaults.string(forKey: "holdReturnMode") {
+            savedMode = back == Mode.auto.rawValue ? .auto : .off
+            defaults.set(savedMode.rawValue, forKey: "mode")
+        }
+        defaults.removeObject(forKey: "holdReturnMode")
         let savedUntil = defaults.double(forKey: "timedUntil")
         let until = savedUntil > 0 ? Date(timeIntervalSince1970: savedUntil) : nil
         defaults.removeObject(forKey: "timedReturnMode")   // no longer used: a timer always ends in Off
@@ -519,7 +536,7 @@ final class AwakeController: ObservableObject {
     /// ask the calendar to sync, and look again once it has had time to. `EKEventStoreChanged` also
     /// refreshes as soon as anything new arrives; `refresh()` then schedules the next wake.
     func handlePowerOn() {
-        guard mode == .auto, wakeForEvents, wakeHelperInstalled, hasAccess else { return refresh() }
+        guard followsCalendar, wakeForEvents, wakeHelperInstalled, hasAccess else { return refresh() }
         assertion.holdForCheckIn(seconds: 60)
         store.refreshSourcesIfNecessary()
         refresh()
@@ -531,8 +548,9 @@ final class AwakeController: ObservableObject {
 
     // MARK: - Timed mode
 
-    /// Keep the Mac awake for `minutes`, then switch to Off.
+    /// The user's own timer: keep the Mac awake for `minutes`, then switch to Off.
     func startTimed(minutes: Int) {
+        dropHolds()
         timedStart = Date()
         timedUntil = Date().addingTimeInterval(Double(minutes) * 60)
         if mode == .timed { refresh() } else { mode = .timed }
@@ -541,6 +559,7 @@ final class AwakeController: ObservableObject {
     /// Add time to a running timer.
     func extendTimed(minutes: Int) {
         guard mode == .timed, let until = timedUntil else { return startTimed(minutes: minutes) }
+        dropHolds()
         timedUntil = max(until, Date()).addingTimeInterval(Double(minutes) * 60)
         refresh()
     }
@@ -550,10 +569,35 @@ final class AwakeController: ObservableObject {
         mode = .off
     }
 
+    // MARK: - Holds
+
+    /// Calendar mode is on, or a hold's timer will hand back to it.
+    private var followsCalendar: Bool { mode == .auto || holdReturnMode == .auto }
+
+    /// A change of mode MacAwake makes by itself, which leaves the holds alone.
+    private func switchMode(_ m: Mode) {
+        keepingHolds = true
+        mode = m
+    }
+
+    private func dropHolds() {
+        holds.removeAll()
+        holdReturnMode = nil
+    }
+
+    /// `macawake hold <minutes>` replaces whatever the mode was with a timer that ends when the holds do.
+    private func startHoldTimer() {
+        if holdReturnMode == nil { holdReturnMode = mode == .auto ? .auto : .off }
+        timedStart = Date()
+        timedUntil = holds.timedEnd(after: Date())
+        if mode == .timed { refresh() } else { switchMode(.timed) }
+    }
+
     // MARK: - URL commands (macawake://, the CLI, Shortcuts)
 
-    /// Runs a validated `macawake://` command. Mode commands do exactly what the panel's controls do;
-    /// holds never change the mode.
+    /// Runs a validated `macawake://` command. Mode commands do exactly what the panel's controls do.
+    /// A hold with a time limit shows as a timer; one without (`macawake run`) leaves the mode alone.
+    /// Whichever came last wins.
     func perform(_ command: URLCommand) {
         switch command {
         case .start(let minutes):
@@ -570,8 +614,12 @@ final class AwakeController: ObservableObject {
         case .hold(let pid, let minutes):
             if !holds.add(pid: pid, lifetime: minutes.map { Double($0) * 60 }) {
                 NSLog("MacAwake: refused hold for pid \(pid)")
+                refresh()
+            } else if minutes != nil {
+                startHoldTimer()
+            } else {
+                refresh()
             }
-            refresh()
         case .release(let pid):
             holds.remove(pid: pid)
             refresh()
@@ -597,11 +645,28 @@ final class AwakeController: ObservableObject {
     func refresh() {
         let now = Date()
 
+        holds.prune(now: now)
+
+        // A hold's timer follows its holds: it ends when they're released, exit or reach their limit.
+        if !isDemo, mode == .timed, let back = holdReturnMode {
+            if let end = holds.timedEnd(after: now) {
+                if end != timedUntil { timedUntil = end }
+            } else {
+                // Say so only if it ran to its limit; a release or an exit is the agent's own signal.
+                if notifyTimer, let until = timedUntil, now >= until, now.timeIntervalSince(until) < 120 {
+                    notify(back == .auto ? Notices.timerFinishedToCalendar : Notices.timerFinished)
+                }
+                holdReturnMode = nil
+                switchMode(back)   // didSet refreshes
+                return
+            }
+        }
+
         // Timer ran out (or we woke after it would have): switch to Off.
         if mode == .timed, timedUntil.map({ now >= $0 }) ?? true {
             // Say so, unless it ran out long ago (the Mac slept through the end).
             if notifyTimer, let until = timedUntil, now.timeIntervalSince(until) < 120 { notify(Notices.timerFinished) }
-            mode = .off   // didSet refreshes
+            switchMode(.off)   // didSet refreshes
             return
         }
         var events: [EKEvent] = []
@@ -658,7 +723,6 @@ final class AwakeController: ObservableObject {
         }
 
         // `macawake run` holds keep the Mac awake whatever the mode.
-        holds.prune(now: now)
         heldNames = isDemo ? demoHeld : holds.names
         heldAwake = !modeAwake && !heldNames.isEmpty
         let shouldBeAwake = modeAwake || heldAwake
@@ -672,7 +736,7 @@ final class AwakeController: ObservableObject {
             powerState = power
             pauseReason = shouldBeAwake ? evaluateSafeguards(power) : nil
             isAwake = shouldBeAwake && pauseReason == nil
-            scheduledWake = mode == .auto && pauseReason == nil ? upcoming.map { window(for: $0).start } : nil
+            scheduledWake = followsCalendar && pauseReason == nil ? upcoming.map { window(for: $0).start } : nil
             lidStatus = lidClosedAwake && lidHelperInstalled && isAwake ? .active : .off
             return
         }
@@ -688,7 +752,7 @@ final class AwakeController: ObservableObject {
             // count it as user activity so the display comes on and the Mac doesn't drop back to sleep.
             // Only events do this: a watched app or a `macawake run` hold must never light the screen
             // in a check-in dark wake.
-            if !isAwake && mode == .auto && latest != nil { assertion.declareUserActivity(reason: reason) }
+            if !isAwake && followsCalendar && latest != nil { assertion.declareUserActivity(reason: reason) }
             assertion.enable(reason: reason, keepDisplayOn: keepDisplayOn)
         } else {
             assertion.disable()
@@ -698,7 +762,7 @@ final class AwakeController: ObservableObject {
         // Schedule a hardware wake for the next event, in case the Mac is asleep by then.
         let installed = waker.isHelperInstalled
         if installed != wakeHelperInstalled { wakeHelperInstalled = installed }
-        let wakes = mode == .auto && wakeForEvents && wakeHelperInstalled
+        let wakes = followsCalendar && wakeForEvents && wakeHelperInstalled
         let wake = wakes ? upcoming.map { window(for: $0).start } : nil
         // Also wake regularly to look for events added while asleep, if that comes sooner. Not while a
         // battery safeguard blocks: each check-in costs charge and couldn't keep the Mac awake anyway.
@@ -1210,6 +1274,15 @@ final class AwakeController: ObservableObject {
         return isAwake ? "cup.and.saucer.fill" : "cup.and.saucer"
     }
 
+    /// Panel subtitle while a timer is running.
+    var timerLine: String? {
+        guard mode == .timed, let until = timedUntil else { return nil }
+        let time = timeFormatter.string(from: until)
+        guard let back = holdReturnMode else { return "Until \(time), then off." }
+        let who = heldNames.count == 1 ? "\(heldNames[0]) runs" : "\(heldNames.count) commands run"
+        return "While \(who), until \(time) at most. Then \(back == .auto ? "Calendar" : "off")."
+    }
+
     /// Panel subtitle while only `macawake run` holds keep the Mac awake.
     var heldLine: String? {
         guard heldAwake else { return nil }
@@ -1265,6 +1338,7 @@ extension PauseReason {
 /// Sample data for `--preview-panel --demo <state>`, so screenshots for the README show the same
 /// made-up events on any Mac and never anyone's real calendar. States: `calendar` (default), `always`,
 /// `timer`, `off`, and for single features `apps` (watched apps busy), `run` (a `macawake run` hold),
+/// `hold` (an agent's `macawake hold` timer),
 /// `lid` (lid-closed keep-awake on) and `battery` (paused for a low battery).
 enum Demo {
     static let suite = "local.macawake.demo"
@@ -1279,7 +1353,7 @@ enum Demo {
 
     static func resetDefaults(choice: String = Demo.choice, in d: UserDefaults = UserDefaults(suiteName: suite)!) {
         d.removePersistentDomain(forName: suite)
-        let mode: Mode = ["always": .alwaysOn, "timer": .timed, "off": .off, "run": .off][choice] ?? .auto
+        let mode: Mode = ["always": .alwaysOn, "timer": .timed, "hold": .timed, "off": .off, "run": .off][choice] ?? .auto
         d.set(mode.rawValue, forKey: "mode")
         if choice == "apps" {
             d.set(true, forKey: "watchAppsEnabled")
@@ -1300,7 +1374,8 @@ extension AwakeController {
         wakeHelperInstalled = true
         lidHelperInstalled = demoChoice == "lid"
         if demoChoice == "apps" { demoWorking = [Demo.watched[0]] }
-        if demoChoice == "run" { demoHeld = ["claude"] }
+        if demoChoice == "run" || demoChoice == "hold" { demoHeld = ["claude"] }
+        if demoChoice == "hold" { holdReturnMode = .auto }
         if demoChoice == "battery" { demoPower = PowerState(onBattery: true, percent: 8, hasBattery: true) }
         let work = demoCalendar("Work", red: 0.2, green: 0.5, blue: 1)
         let personal = demoCalendar("Personal", red: 0.95, green: 0.6, blue: 0.1)

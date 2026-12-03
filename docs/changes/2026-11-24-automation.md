@@ -1,5 +1,7 @@
 # Automation: `macawake://` URLs, the `macawake` command, `macawake run`
 
+> Superseded in part by [The latest change wins](2026-12-03-latest-change-wins.md): it replaces the decision that holds are always additive: `run` still is, but `hold` replaces the mode and any later mode change drops holds.
+
 ## Summary
 
 Scripts, Shortcuts and AI agents can now control MacAwake. A `macawake://` URL scheme starts, extends and stops timers and switches modes. A bundled `macawake` shell command wraps it. `macawake run -- <command>` keeps the Mac awake exactly as long as a command runs, without changing the mode. The plan is in [`docs/plans/automation.md`](../plans/automation.md).
