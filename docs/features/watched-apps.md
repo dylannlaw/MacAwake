@@ -55,5 +55,6 @@ With **While working**, MacAwake checks about every 30 seconds how much processi
 
 - [Calendar mode](calendar.md): watched apps add to your calendar events.
 - [Keep running with the lid closed](lid-closed.md): let the agent keep going after you close a MacBook.
+- [Notifications](notifications.md): turn on **Watched apps finished** to be told when an app or tool stops working.
 - [Settings](settings.md): every option in the panel.
 - The [Technical guide](../../TECHNICAL.md#watched-apps-and-commands) explains how "working" is measured.

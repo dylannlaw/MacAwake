@@ -59,6 +59,7 @@ struct Rig {
         var thermal = ProcessInfo.ThermalState.nominal
         var confirm = true
         var opened: [URL] = []
+        var notices: [Notice] = []
     }
 }
 
@@ -91,6 +92,7 @@ func makeRig(_ test: XCTestCase, calendar: Bool = true, seed: (UserDefaults) -> 
     hooks.thermal = { state.value.thermal }
     hooks.runAlert = { _ in state.value.confirm ? .alertFirstButtonReturn : .alertSecondButtonReturn }
     hooks.openURL = { state.value.opened.append($0) }
+    hooks.notify = { state.value.notices.append($0) }
     hooks.observe = observe
     hooks.authorization = authorization
     hooks.installDest = installDest

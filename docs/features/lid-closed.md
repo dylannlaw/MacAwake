@@ -50,5 +50,5 @@ The top of the panel tells you what it's doing:
 
 ## Related
 
-- [Protect your battery](battery.md) · [Stay awake while apps are working](watched-apps.md) · [Settings](settings.md)
+- [Protect your battery](battery.md) · [Stay awake while apps are working](watched-apps.md) · [Notifications](notifications.md) (tells you when lid-closed mode pauses) · [Settings](settings.md)
 - The [Technical guide](../../TECHNICAL.md#lid-closed-the-lid-helper) explains how the helper works and how to check it.

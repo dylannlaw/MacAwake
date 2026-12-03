@@ -5,7 +5,7 @@
 Everything in MacAwake lives in one panel. Click the coffee cup ☕ in the menu bar to open it, and click **Settings** to see the options.
 
 <p align="center">
-  <img src="../screenshots/settings.png" width="300" alt="The panel with Settings open, showing Keep display on, Count all-day events, Ignore events marked Free, Wake before, Stay awake after, the battery settings Stop below, Only when plugged in and Pause in Low Power Mode, Stay awake while apps are working, Wake Mac from sleep for events, Check for new events, Keep awake with lid closed, Check for updates and Calendars, with Launch at Login at the bottom.">
+  <img src="../screenshots/settings.png" width="300" alt="The panel with Settings open, showing Keep display on, Count all-day events, Ignore events marked Free, Wake before, Stay awake after, the battery settings Stop below, Only when plugged in and Pause in Low Power Mode, Stay awake while apps are working, Wake Mac from sleep for events, Check for new events, Keep awake with lid closed, Check for updates, Notifications and Calendars, with Launch at Login at the bottom.">
 </p>
 
 ## All settings
@@ -25,6 +25,7 @@ Everything in MacAwake lives in one panel. Click the coffee cup ☕ in the menu 
 | **Pause in Low Power Mode** | MacBooks, and desktop Macs on a UPS. Pauses keeping awake while Low Power Mode is on and the Mac is on battery. | Off |
 | **Keep awake with lid closed** | MacBooks only. Lets your Mac keep running with the lid closed, even on battery, while MacAwake is keeping it awake. Needs a one-time **Set Up…** with your Mac password. Pauses if the Mac gets too hot or the battery drops to 20%. Don't put the Mac in a bag while it's on. See [Keep running with the lid closed](lid-closed.md). | Off |
 | **Check for updates** | Checks for a newer MacAwake when it starts and once a day, and shows a card in the panel when there is one. You choose when to install it. See [Updates](updates.md). | On |
+| **Notifications** | Click to choose which notifications you get: **Calendar events coming up** (on), **Timer about to end** (on), **Battery and lid warnings** (on) and **Watched apps finished** (off). See [Notifications](notifications.md) for every notification and when it appears. | See left |
 | **Calendars** | Click to choose which calendars count. | All |
 
 MacAwake recognises whether your Mac is a MacBook or a desktop (Mac mini, Mac Studio, iMac or Mac Pro) and only shows the settings that fit. A MacBook always gets the battery settings and **Keep awake with lid closed**. A desktop hides them, unless it's connected to a UPS (a battery backup that macOS can see): then the battery settings appear, labelled for the UPS, and apply only during a power cut.
@@ -52,5 +53,5 @@ The icon tells you what MacAwake is doing without opening the panel:
 ## Related
 
 - [Calendar mode](calendar.md) · [Timer](timer.md) · [Always on](always-on.md) · [Off](off.md) · [Wake from sleep](wake-from-sleep.md) · [Updates](updates.md)
-- [Stay awake while apps are working](watched-apps.md) · [Stay awake while a job runs](run-a-job.md) · [Keep running with the lid closed](lid-closed.md) · [Protect your battery](battery.md)
+- [Stay awake while apps are working](watched-apps.md) · [Stay awake while a job runs](run-a-job.md) · [Keep running with the lid closed](lid-closed.md) · [Protect your battery](battery.md) · [Notifications](notifications.md)
 - The [Technical guide](../../TECHNICAL.md) lists the same settings with their internal names.

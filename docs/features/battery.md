@@ -27,6 +27,7 @@ Open the panel, click **Settings**, and you'll find three battery options:
 - **Paused** at the top of the panel, with the reason and what to do, for example "Battery at 8%. Plug in to keep your Mac awake."
 - A red battery icon for a low battery, or a yellow one for the other two settings. The menu bar icon becomes a battery too.
 - When you plug in, the pause ends straight away and MacAwake carries on.
+- **Notifications**, even with the panel closed: a warning at 5% above your limit (15% with the usual 10%), and another when MacAwake pauses. See [Notifications](notifications.md).
 
 ## Good to know
 
@@ -39,5 +40,5 @@ Open the panel, click **Settings**, and you'll find three battery options:
 
 ## Related
 
-- [Keep running with the lid closed](lid-closed.md) · [Settings](settings.md)
+- [Keep running with the lid closed](lid-closed.md) · [Notifications](notifications.md) · [Settings](settings.md)
 - The [Technical guide](../../TECHNICAL.md#testing-the-battery-safeguards) explains how to test it.

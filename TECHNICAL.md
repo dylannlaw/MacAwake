@@ -5,6 +5,7 @@ How MacAwake works under the hood, plus how to build, release and troubleshoot i
 ## Contents
 
 - [How it works](#how-it-works)
+- [Notifications](#notifications)
 - [Wake from sleep: the helper](#wake-from-sleep-the-helper)
 - [Settings reference](#settings-reference)
 - [Automation: URLs and the `macawake` command](#automation-urls-and-the-macawake-command)
@@ -57,6 +58,27 @@ In Calendar mode with **Stay awake while apps are working** on, the Mac also sta
 - **Sampling:** samples less than 10 s apart reuse the last result; a gap over 120 s (for example sleep) discards the baseline, so the first scan after a wake counts nothing as working. A scan of about 600 processes takes about 3–4 ms.
 - **Sleep:** watched items never call `IOPMAssertionDeclareUserActivity`; only events do, so a check-in dark wake never turns the screen on for an agent. No wakes are scheduled for watched items. Always, Timer and Off ignore them.
 - **Assertion reason:** `MacAwake: claude is working` (or `… and 2 more are working`).
+
+## Notifications
+
+Banners through `UNUserNotificationCenter`, decided in `AwakeController.updateNotices(now:events:wantsAwake:)`, which runs at the end of every `refresh()` (and the timer's expiry branch). There's no notification timer of its own: the 30-second refresh is the clock, so a notice can arrive up to about 30 s after its moment. The plain-language list is [docs/features/notifications.md](docs/features/notifications.md).
+
+| Notice (id) | Posted when | Once per | Setting |
+|---|---|---|---|
+| Event (`event.<key>`) | Calendar mode, and the event's keep-awake window (start − **Wake before**, end + **Stay awake after**) starts within `noticeLead` (5 min) or is already on. Title "In N min: …" (to the event's own start) or "Now: …"; body: time range or "All day", calendar, location, and "stay awake until" the window end, or "paused (reason)" if a battery safeguard is blocking. | Event occurrence (`eventIdentifier`, title, start) | `notifyEvents` |
+| Timer ending (`timer`) | Timed mode, `0 < timedUntil − now ≤ 5 min`, and the timer is longer than 5 min. Buttons **Add 30 Minutes** / **Add 1 Hour** call `handleNoticeAction`, i.e. `extendTimed` (or start a new timer if it already ended). | `timedUntil` value | `notifyTimer` |
+| Timer finished (`timer`) | `refresh()` switches an expired timer to Off, within 120 s of its end (not after sleeping through it, not on **Stop**). Replaces the warning. | Expiry | `notifyTimer` |
+| Battery low (`battery`) | On battery/UPS, the mode wants the Mac awake, no safeguard blocks yet, **Stop below** > 0 and charge ≤ limit + `batteryWarnMargin` (5). | Spell on battery (reset when on power) | `notifyBattery` |
+| Paused (`battery`) | `pauseReason` changes to a different kind (`batteryLow` / `onBattery` / `lowPowerMode`; the percentage doesn't count). | Change of reason | `notifyBattery` |
+| Lid-closed paused (`lid`) | `lidStatus` changes to `pausedHot` or `pausedBattery`. | Change | `notifyBattery` |
+| Watched app finished (`apps`) | `watchGraceUntil` goes from nil to set (work stopped, grace period started). | Grace period | `notifyApps` |
+
+- The id is the request identifier (prefixed `macawake.`), so a newer notice of the same kind replaces the older one in Notification Center.
+- On a desktop (`DeviceKind` not a laptop) battery wording says UPS and mains power.
+- "Already posted" is kept in memory (`noticesSent`, `lastPause`, `lastLidStatus`, `wasInGrace`, `batteryWarned`). After a relaunch an ongoing event, or a pause that's still on, is announced again.
+- Permission is requested once at launch (`requestAuthorization([.alert])`); no sound. The delegate's `willPresent` shows banners even while the panel is open. Denied permission is only logged.
+- **Who posts:** only the installed app. `SystemNotifier` is created when there are no test hooks and the app isn't a `--preview-panel` copy; demos never post. Tests receive notices through `TestHooks.notify`. `UNUserNotificationCenter` crashes outside a real app bundle, which is why `SystemNotifier.swift` is a thin wrapper and is left out of the coverage figure. The wording lives in `Notices.swift`, which is covered.
+- Not notified, on purpose: Always mode starting or stopping (you did it), an update being available (the panel card covers it), a `macawake run` hold ending (the command's own exit is the signal), and the event's end.
 
 ## Wake from sleep: the helper
 
@@ -132,6 +154,7 @@ The panel's status area shows "Lid can be closed" or the reason it's paused. The
 | Watched apps | None | `watchedItems`: JSON array of `{kind: app\|command, id, name, rule: working\|running}`. **Add › AI agents** adds `claude`, `codex`, `gemini`, `aider`, `cursor-agent`, `opencode`. |
 | Keep awake after (watched apps) | 5 min | `watchGraceMinutes`: 1, 2, 5, 10 or 15. |
 | Check for updates | On | `checkForUpdates`. Asks GitHub for the latest release at launch and every 24 h (a failed check retries after an hour). Off: only **⋯ › Check for Updates…** checks. `dismissedUpdateVersion` holds the version hidden with **Later**. |
+| Notifications | see right | `notifyEvents` (On), `notifyTimer` (On), `notifyBattery` (On: battery, UPS and lid-closed warnings), `notifyApps` (Off). Under **Settings › Notifications**. See [Notifications](#notifications). |
 | Launch at Login | Off | Registers the app with `SMAppService`. Works best from /Applications. |
 
 ## Automation: URLs and the `macawake` command
@@ -239,6 +262,7 @@ The app icon is drawn in code: `swift Branding/make-icon.swift` writes `Resource
 Runs the XCTest suite in `Tests/MacAwakeTests` and fails if line coverage of the app logic is under 95% (`MIN_COVERAGE=90 ./scripts/coverage.sh` changes the bar). XCTest ships with Xcode, not the Command Line Tools, so the script uses `/Applications/Xcode.app` when it's there. `build.sh` still works with the Command Line Tools alone.
 
 - The SwiftUI views in `MacAwakeApp.swift` are left out of the coverage figure. They're checked by looking at the `--demo` snapshots (see `AGENTS.md`).
+- `SystemNotifier.swift` is left out too: `UNUserNotificationCenter` crashes in the test runner (no app bundle). It holds no decisions; tests get the notices through `TestHooks.notify`.
 - Tests never touch the real Mac: each controller gets its own `UserDefaults` suite, its own scratch folders for the wake request and lid lease, no observers or timers, and a fake admin runner (`AdminShell.runner`), so there's no calendar prompt, admin dialog or real wake schedule. `AwakeController.TestHooks` supplies events, power, battery, temperature and the lid warning's answer.
 - Real processes (`sleep`, `yes`, a re-signed copy of `sleep`) exercise the process watcher and the `macawake run` holds.
 - `.github/workflows/tests.yml` runs it for pull requests and pushes that change code or tests. On pushes to `main` it also exports the coverage as lcov and uploads it to [Codecov](https://codecov.io/gh/dylannlaw/MacAwake) with the `CODECOV_TOKEN` repository secret; the README badge shows `main`. Pull requests never use the secret.
@@ -431,6 +455,7 @@ It takes `calendar.png`, `timer.png`, `always.png`, `off.png`, `settings.png` (C
 
 - **The Mac still sleeps when the lid closes.** Turn on **Keep awake with lid closed** (MacBooks only). It applies only while MacAwake is keeping the Mac awake, and pauses at 20 % battery or when the Mac is hot; the panel says which.
 - **The Mac won't sleep at all.** Check `pmset -g | grep SleepDisabled`. If `/var/db/local.macawake.lidawake` exists, MacAwake set it; the helper clears it within about 4 minutes of MacAwake stopping. If that file doesn't exist, something else set it, and MacAwake leaves it alone.
+- **No notifications.** Check **System Settings › Notifications › MacAwake** (allowed, and banners on), Focus / Do Not Disturb, and **Settings › Notifications** in the panel. `log stream --predicate 'process == "MacAwake"' | grep -i notif` shows a refused permission or a failed post. A `--preview-panel` copy never posts.
 - **The Mac didn't wake for an event.** Check that the helper is set up and a wake is listed by `pmset -g sched`. An event added while the Mac was asleep is only seen at the next check-in; `pmset -g log | grep -i macawake` shows whether check-in wakes happened.
 
 ### Testing the battery safeguards
@@ -469,6 +494,8 @@ MACAWAKE_FAKE_DEVICE=desktop MACAWAKE_FAKE_POWER=ac:100 build/MacAwake.app/Conte
 | `Sources/MacAwake/WakeScheduler.swift` | Writes wake requests; installs and removes the wake helper |
 | `Sources/MacAwake/LidScheduler.swift` | Lid lease, lid helper install and removal, battery reading |
 | `Sources/MacAwake/Updater.swift` | Update check, download, verification and in-place install; the update self-test |
+| `Sources/MacAwake/Notices.swift` | The wording of every notification, and the notification buttons |
+| `Sources/MacAwake/SystemNotifier.swift` | Thin Notification Center wrapper: permission, posting, button clicks |
 | `Sources/MacAwake/AdminShell.swift` | Admin-password prompt and helper version check, shared by both helpers |
 | `Helper/wake-helper.sh` | The root helper that schedules wakes with `pmset` |
 | `Helper/lid-helper.sh` | The root helper that switches `pmset disablesleep` while a lease is valid |
