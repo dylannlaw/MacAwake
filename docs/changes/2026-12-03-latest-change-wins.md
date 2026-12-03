@@ -46,7 +46,7 @@ This reverses "holds never change the mode" from [Automation](2026-11-24-automat
 ## Verified / not verified
 
 - ✅ `./build.sh` builds with no errors.
-- ✅ `./scripts/coverage.sh`: 201 tests pass, app logic 95.3%.
+- ✅ `./scripts/coverage.sh`: 211 tests pass (after merging the view tests from `main`), app logic 95.4%.
 - ✅ Screenshots retaken with `./scripts/screenshots.sh`.
 - ✅ End to end, on a copy of the built app with its own bundle ID and settings (`--preview-panel`, no calendar access), driven by the bundled `macawake` CLI with `status` and `pmset -g assertions`, 18 checks:
   - `hold` from Always and from Calendar, then `release`

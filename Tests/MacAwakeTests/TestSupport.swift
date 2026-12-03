@@ -69,7 +69,7 @@ func makeRig(_ test: XCTestCase, calendar: Bool = true, seed: (UserDefaults) -> 
              observe: Bool = false, requestAccess: (() async throws -> Bool)? = nil,
              calendars: [EKCalendar]? = nil, checkLatest: (() async throws -> AvailableUpdate?)? = nil,
              authorization: EKAuthorizationStatus? = nil, installDest: URL? = nil,
-             relaunch: ((URL) -> Void)? = nil) -> Rig {
+             relaunch: ((URL) -> Void)? = nil, device: DeviceKind = .desktop) -> Rig {
     let dir = makeTempDir(test)
     let suite = "macawake-tests-\(UUID().uuidString)"
     let defaults = UserDefaults(suiteName: suite)!
@@ -98,7 +98,7 @@ func makeRig(_ test: XCTestCase, calendar: Bool = true, seed: (UserDefaults) -> 
     hooks.installDest = installDest
     hooks.relaunch = relaunch
     hooks.checkLatest = checkLatest
-    hooks.device = .desktop
+    hooks.device = device
     hooks.calendars = calendars
     hooks.requestAccess = requestAccess
     let c = AwakeController(defaults: defaults, waker: waker, lid: lid, hooks: hooks)
