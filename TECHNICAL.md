@@ -261,7 +261,7 @@ The app icon is drawn in code: `swift Branding/make-icon.swift` writes `Resource
 
 Runs the XCTest suite in `Tests/MacAwakeTests` and fails if line coverage of the app logic is under 95% (`MIN_COVERAGE=90 ./scripts/coverage.sh` changes the bar). XCTest ships with Xcode, not the Command Line Tools, so the script uses `/Applications/Xcode.app` when it's there. `build.sh` still works with the Command Line Tools alone.
 
-- The SwiftUI views in `MacAwakeApp.swift` are left out of the coverage figure. They're checked by looking at the `--demo` snapshots (see `AGENTS.md`).
+- The SwiftUI views in `MacAwakeApp.swift` are left out of the script's 95% figure. Tests draw them in a window that is never shown (`ViewSupport.swift`), which catches crashes and collapsed layout, not wrong looks; those are still checked with the `--demo` snapshots (see `AGENTS.md`). The Codecov figure counts every source file, views included.
 - `SystemNotifier.swift` is left out too: `UNUserNotificationCenter` crashes in the test runner (no app bundle). It holds no decisions; tests get the notices through `TestHooks.notify`.
 - Tests never touch the real Mac: each controller gets its own `UserDefaults` suite, its own scratch folders for the wake request and lid lease, no observers or timers, and a fake admin runner (`AdminShell.runner`), so there's no calendar prompt, admin dialog or real wake schedule. `AwakeController.TestHooks` supplies events, power, battery, temperature and the lid warning's answer.
 - Real processes (`sleep`, `yes`, a re-signed copy of `sleep`) exercise the process watcher and the `macawake run` holds.
