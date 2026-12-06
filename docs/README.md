@@ -10,6 +10,7 @@ Design notes and change history. Read these before you change the project (see [
 
 ## Change notes (newest first)
 
+- [2026-12-06 · Follow the shared engineering standard](changes/2026-12-06-engineering-standard.md): `AGENTS.md` keeps only this repository's rules; the shared process is in `docs/STANDARD.md`, and CI runs the shared standard check.
 - [2026-12-03 · A shorter README](changes/2026-12-03-shorter-readme.md): Get started now mentions the notification permission; repeated detail is cut from the README in favour of links to the feature pages.
 - [2026-12-03 · The latest change wins](changes/2026-12-03-latest-change-wins.md): `macawake hold` now shows as a timer that replaces the mode and ends in Calendar (if it was on) or Off; any later mode change from the panel or a command drops holds.
 - [2026-12-03 · View tests](changes/2026-12-03-view-tests.md): the panel's SwiftUI views are drawn in tests, raising whole-project coverage (the Codecov badge) towards 90%.
