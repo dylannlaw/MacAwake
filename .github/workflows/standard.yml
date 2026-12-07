@@ -1,0 +1,19 @@
+name: Standard
+
+on:
+  pull_request:
+  # Lets you start a run by hand. A run that fails at startup cannot be re-run.
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: standard-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  standard:
+    uses: dylannlaw/engineering-standard/.github/workflows/standard-check.yml@v1

@@ -1,0 +1,9 @@
+{
+  "$schema": "https://raw.githubusercontent.com/dylannlaw/engineering-standard/v1/standard.schema.json",
+  "standard": "1",
+  "commands": {
+    "verify": "./build.sh",
+    "uiCheck": "build/MacAwake.app/Contents/MacOS/MacAwake --preview-panel --demo calendar --snapshot <scratch>/panel.png, then look at the PNG"
+  },
+  "sensitivePaths": ["Helper/", "build.sh", ".github/workflows/"]
+}
