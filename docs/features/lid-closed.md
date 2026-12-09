@@ -45,6 +45,7 @@ The top of the panel tells you what it's doing:
 - MacBooks only. The setting doesn't appear on desktop Macs.
 - While it's on, choosing **Sleep** from the Apple menu won't put the Mac to sleep.
 - If MacAwake quits or crashes, normal sleep comes back by itself within a few minutes.
+- The 20% battery limit is also checked by the helper itself, so it holds even if MacAwake isn't the one asking.
 - The [battery settings](battery.md) apply here too: if they pause MacAwake, the lid setting pauses as well.
 - To remove the helper, click the **⋯** button at the bottom of the panel and choose **Remove Lid-Closed Helper…**.
 

@@ -119,6 +119,7 @@ IOKit power assertions (what `caffeinate` uses) can't stop clamshell sleep on ba
 3. **The helper** runs when the lease folder changes (`WatchPaths`), every 60 seconds (`StartInterval`, the watchdog) and at boot (`RunAtLoad`):
    - Valid lease and `SleepDisabled` off: runs `pmset -a disablesleep 1` and records ownership in `/var/db/local.macawake.lidawake`.
    - No valid lease and MacAwake owns it: runs `pmset -a disablesleep 0` and removes the record.
+   - **Battery floor, in the helper too:** before honouring a lease it reads `pmset -g batt`. On battery at 20% or less, or if the charge can't be read, it treats the lease as invalid: it never turns the hold on, and releases one it owns (logged as "battery at 20% or less"). The app checks the same floor first; the helper repeats it because any process running as the user can write the lease.
    - If something else set `SleepDisabled`, it never touches it and never claims it.
 4. **Crash safety:** if the app crashes, is force-quit or the Mac restarts, the lease lapses, and the helper restores normal sleep within about 4 minutes (lease plus one tick), or at boot.
 
@@ -128,7 +129,7 @@ IOKit power assertions (what `caffeinate` uses) can't stop clamshell sleep on ba
 
 The panel's status area shows "Lid can be closed" or the reason it's paused. The setting is shown only on MacBooks (`DeviceKind`, see Battery safeguards above).
 
-**Security:** the helper reads at most 32 bytes, ignores symlinks and non-regular files, and accepts only digits for a time from now to 5 minutes ahead. The only `pmset` commands it runs are the fixed `-g`, `-a disablesleep 1` and `-a disablesleep 0`; nothing from the file is passed on.
+**Security:** the helper reads at most 32 bytes, ignores symlinks and non-regular files, and accepts only digits for a time from now to 5 minutes ahead. The only `pmset` commands it runs are the fixed `-g`, `-g batt`, `-a disablesleep 1` and `-a disablesleep 0`; nothing from the file is passed on, and from `-g batt` it keeps only the first `NN%` (digits only). Because the lease is user-writable, the helper doesn't rely on the app's safety checks: it enforces the battery floor itself (above). The heat check stays in the app only: root has no stable command-line reading of the thermal state.
 
 **Helper versions:** each helper script carries a `# macawake-helper-version: N` line (none means 1). If an installed copy is older than the one in the app, the panel's **⋯** menu offers **Update Helpers…**.
 
