@@ -714,6 +714,39 @@ final class AwakeControllerTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: r.lid.leaseFile), "")
     }
 
+    func testLidLeaseIsGivenBackWhileTheSessionIsSwitchedOut() throws {
+        let r = lidRig()
+        r.controller.mode = .alwaysOn
+        r.controller.lidClosedAwake = true
+        XCTAssertNotEqual(try String(contentsOf: r.lid.leaseFile), "")
+
+        r.controller.setSessionActive(false)
+        XCTAssertEqual(try String(contentsOf: r.lid.leaseFile), "", "released at once, not left to lapse")
+        XCTAssertEqual(r.controller.lidStatus, .off)
+        XCTAssertTrue(r.controller.isAwake, "only the machine-wide lid hold is given back")
+        r.controller.setSessionActive(false)   // no change, no refresh
+        XCTAssertEqual(try String(contentsOf: r.lid.leaseFile), "")
+
+        r.controller.setSessionActive(true)
+        XCTAssertNotEqual(try String(contentsOf: r.lid.leaseFile), "")
+        XCTAssertEqual(r.controller.lidStatus, .starting)
+    }
+
+    func testSessionSwitchNotificationsReachTheLidHold() async throws {
+        let r = makeRig(self, lidInstalled: true, observe: true)
+        r.state.value.lidBattery = LidBattery(hasBattery: true, onBattery: false, percent: 90)
+        r.controller.mode = .alwaysOn
+        r.controller.lidClosedAwake = true
+        NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.sessionDidResignActiveNotification, object: nil)
+        try await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertFalse(r.controller.sessionActive)
+        XCTAssertEqual(try String(contentsOf: r.lid.leaseFile), "")
+        NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.sessionDidBecomeActiveNotification, object: nil)
+        try await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertTrue(r.controller.sessionActive)
+        XCTAssertNotEqual(try String(contentsOf: r.lid.leaseFile), "")
+    }
+
     func testLidPausesOnLowBatteryWithHysteresis() {
         let r = lidRig()
         r.controller.mode = .alwaysOn

@@ -45,6 +45,8 @@ The top of the panel tells you what it's doing:
 - MacBooks only. The setting doesn't appear on desktop Macs.
 - While it's on, choosing **Sleep** from the Apple menu won't put the Mac to sleep.
 - If MacAwake quits or crashes, normal sleep comes back by itself within a few minutes.
+- If you switch to another user on this Mac, lid-closed mode turns off for as long as you're switched out, and back on when you return.
+- On a Mac with several accounts, the setting works only for the account that set up the helper.
 - The [battery settings](battery.md) apply here too: if they pause MacAwake, the lid setting pauses as well.
 - To remove the helper, click the **⋯** button at the bottom of the panel and choose **Remove Lid-Closed Helper…**.
 

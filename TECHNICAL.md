@@ -115,7 +115,7 @@ IOKit power assertions (what `caffeinate` uses) can't stop clamshell sleep on ba
 1. **Set Up…** next to the setting shows a one-time heat warning, asks for an admin password and installs:
    - `/Library/LaunchDaemons/local.macawake.lidhelper.plist`
    - `/Library/PrivilegedHelperTools/local.macawake.lidhelper` (a root-owned copy of `Helper/lid-helper.sh`)
-2. **The lease:** the app never asks for "on". It writes a Unix timestamp about 3 minutes ahead to `~/Library/Application Support/MacAwake/lid/lease`, and renews it (about once a minute) for as long as it wants the lid hold. It writes an empty file to release straight away: when MacAwake stops keeping awake, on quit, or when a safety check trips.
+2. **The lease:** the app never asks for "on". It writes a Unix timestamp about 3 minutes ahead to `~/Library/Application Support/MacAwake/lid/lease`, and renews it (about once a minute) for as long as it wants the lid hold. It writes an empty file to release straight away: when MacAwake stops keeping awake, on quit, when a safety check trips, or when this user's session is switched out (fast user switching, `NSWorkspace.sessionDidResignActiveNotification`). It asks again when the session is back (`sessionDidBecomeActiveNotification`).
 3. **The helper** runs when the lease folder changes (`WatchPaths`), every 60 seconds (`StartInterval`, the watchdog) and at boot (`RunAtLoad`):
    - Valid lease and `SleepDisabled` off: runs `pmset -a disablesleep 1` and records ownership in `/var/db/local.macawake.lidawake`.
    - No valid lease and MacAwake owns it: runs `pmset -a disablesleep 0` and removes the record.
@@ -129,6 +129,8 @@ IOKit power assertions (what `caffeinate` uses) can't stop clamshell sleep on ba
 The panel's status area shows "Lid can be closed" or the reason it's paused. The setting is shown only on MacBooks (`DeviceKind`, see Battery safeguards above).
 
 **Security:** the helper reads at most 32 bytes, ignores symlinks and non-regular files, and accepts only digits for a time from now to 5 minutes ahead. The only `pmset` commands it runs are the fixed `-g`, `-a disablesleep 1` and `-a disablesleep 0`; nothing from the file is passed on.
+
+**More than one account:** the helper is machine-wide but reads only the lease of the account that installed it (its path is in the daemon's `ProgramArguments`). Another account's lid setting doesn't reach it, and that account's panel shows the machine-wide state from `/var/db/local.macawake.lidawake`. Because the installing account gives its lease back when switched out, its hold never stays on while someone else is at the console.
 
 **Helper versions:** each helper script carries a `# macawake-helper-version: N` line (none means 1). If an installed copy is older than the one in the app, the panel's **⋯** menu offers **Update Helpers…**.
 
