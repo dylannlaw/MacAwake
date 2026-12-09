@@ -4,12 +4,18 @@ Design notes and change history. Read these before you change the project (see [
 
 ## Plans
 
+- [Lid helper battery floor](plans/lid-helper-battery-floor.md): the approved plan for the lid helper checking the battery itself.
 - [Battery safeguards](plans/battery-safeguards.md): the implementation plan behind the battery-safeguards change.
 - [Closed-lid keep-awake](plans/closed-lid.md): the approved implementation plan for the change below.
 - [Process trigger](plans/process-trigger.md): the approved plan for watched apps and commands.
 
+## Research
+
+- [2026-12-09 · Security audit](research/2026-12-09-security-audit.md): a full source review; no confirmed vulnerabilities, two leads about the lid helper being fixed, and the rejected claims with reasons.
+
 ## Change notes (newest first)
 
+- [2026-12-09 · The lid helper enforces the battery floor itself](changes/2026-12-09-lid-helper-battery-floor.md): `lid-helper.sh` reads `pmset -g batt` and refuses or releases the lid hold at 20% or less on battery, whoever wrote the lease; helper version 2.
 - [2026-12-06 · Let the Standard check be started by hand](changes/2026-12-06-workflow-dispatch.md): `standard.yml` has `workflow_dispatch:`, so a failed run can be restarted by hand.
 - [2026-12-06 · Follow the shared engineering standard](changes/2026-12-06-engineering-standard.md): `AGENTS.md` keeps only this repository's rules; the shared process is in `docs/STANDARD.md`, and CI runs the shared standard check.
 - [2026-12-03 · A shorter README](changes/2026-12-03-shorter-readme.md): Get started now mentions the notification permission; repeated detail is cut from the README in favour of links to the feature pages.
