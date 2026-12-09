@@ -224,6 +224,9 @@ final class AwakeController: ObservableObject {
     private var powerWatcher: PowerSourceWatcher?
     /// Set when the lid hold paused for a low battery; cleared above `lidBatteryResume` or on power.
     private var lidBatteryLatched = false
+    /// False while this user's session is switched out (fast user switching). The lid hold is machine-wide,
+    /// so it's given back then: another account may be at the console with lid-closed keep-awake off.
+    private(set) var sessionActive = true
     private let watcher = ProcessWatcher()
     private var lastWatchedActivity: Date?
     let holds = ProcessHolds()   // internal so tests can set a very short limit
@@ -520,6 +523,16 @@ final class AwakeController: ObservableObject {
                 self?.lid.request(false)
             }
         })
+
+        // Another account took the console (fast user switching), or this one came back.
+        for (name, active) in [(NSWorkspace.sessionDidResignActiveNotification, false),
+                               (NSWorkspace.sessionDidBecomeActiveNotification, true)] {
+            observers.append(NSWorkspace.shared.notificationCenter.addObserver(
+                forName: name, object: nil, queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in self?.setSessionActive(active) }
+            })
+        }
 
         // The lid hold pauses when the Mac gets hot or the battery runs low.
         observers.append(NotificationCenter.default.addObserver(
@@ -897,16 +910,24 @@ final class AwakeController: ObservableObject {
 
         let battery = lidBatteryAllows()
         let cool = thermalAllows()
-        let want = lidClosedAwake && shouldBeAwake && installed && battery && cool
+        let want = sessionActive && lidClosedAwake && shouldBeAwake && installed && battery && cool
         lid.request(want)
 
         let status: LidStatus
-        if !lidClosedAwake || !shouldBeAwake || !installed { status = .off }
+        if !sessionActive || !lidClosedAwake || !shouldBeAwake || !installed { status = .off }
         else if !battery { status = .pausedBattery }
         else if !cool { status = .pausedHot }
         else { status = lid.isHoldActive ? .active : .starting }
         let shown = Self.previewLidStatus ?? status
         if shown != lidStatus { lidStatus = shown }
+    }
+
+    /// This user's session was switched out (false) or is at the console again (true). While switched out
+    /// the lid lease is released at once, so the machine-wide hold can't outlive this user being here.
+    func setSessionActive(_ active: Bool) {
+        guard active != sessionActive else { return }
+        sessionActive = active
+        refresh()
     }
 
     /// Debug: `--preview-lid-status active|starting|battery|hot` (with `--preview-panel`) shows that
