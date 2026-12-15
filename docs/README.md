@@ -10,6 +10,7 @@ Design notes and change history. Read these before you change the project (see [
 
 ## Change notes (newest first)
 
+- [2026-12-09 · Lid-closed mode turns off while your session is switched out](changes/2026-12-09-lid-hold-session-switch.md): with fast user switching, MacAwake gives the lid hold back at once and takes it again when you return, so it can't keep the Mac awake for someone else.
 - [2026-12-06 · Let the Standard check be started by hand](changes/2026-12-06-workflow-dispatch.md): `standard.yml` has `workflow_dispatch:`, so a failed run can be restarted by hand.
 - [2026-12-06 · Follow the shared engineering standard](changes/2026-12-06-engineering-standard.md): `AGENTS.md` keeps only this repository's rules; the shared process is in `docs/STANDARD.md`, and CI runs the shared standard check.
 - [2026-12-03 · A shorter README](changes/2026-12-03-shorter-readme.md): Get started now mentions the notification permission; repeated detail is cut from the README in favour of links to the feature pages.
